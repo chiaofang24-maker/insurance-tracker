@@ -28,6 +28,7 @@ textarea{min-height:100px;resize:vertical}
 input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .f{margin-bottom:10px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.qty{display:flex;align-items:center;gap:6px}.qty input{width:64px;text-align:center;padding:8px 4px}.qty .btn{min-width:44px;padding:0;font-size:20px}
 .row3{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr);gap:10px}
 .rc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .rc .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mute);gap:6px;flex-wrap:wrap}
@@ -199,7 +200,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const blank=()=>({zip:'',addr:'',name:'',title:'',suf:'收',tel:''});
+const blank=()=>({zip:'',addr:'',name:'',title:'',suf:'收',tel:'',qty:1});
 
 let st=Object.assign({env:'A',ori:'land',sender:{name:'',addr:'',tel:''},list:[]},ld(KEY,{}));
 let senders=ld(SKEY,[]), favs=ld(FKEY,[]), combos=ld('envlabel-combos',[]);
@@ -315,7 +316,7 @@ function drawPage(cv,s,recs){
   }
 }
 function pagesData(){
-  const per=ENVS[st.env].per,recs=st.list.length?st.list:[null],out=[];
+  const per=ENVS[st.env].per,all=st.list.flatMap(r=>Array(qtyOf(r)).fill(r)),recs=all.length?all:[null],out=[];
   for(let i=0;i<recs.length;i+=per)out.push(recs.slice(i,i+per));
   return out;
 }
@@ -377,7 +378,7 @@ $('cSave').addEventListener('click',()=>{
   if(!label){cMsg('請輸入按鈕名稱');$('cLabel').focus();return}
   if(ri===''){cMsg('請先在收件人名單加入這位收件人');return}
   if(!st.sender.name&&!st.sender.addr){cMsg('請先填寫寄件人');return}
-  const rec=Object.assign({},st.list[+ri]);delete rec.zipManual;
+  const rec=Object.assign({},st.list[+ri]);delete rec.zipManual;delete rec.qty;
   const c={label,sender:{name:st.sender.name||'',addr:st.sender.addr||'',tel:st.sender.tel||'',zip:st.sender.zip||'',zipManual:!!st.sender.zipManual},rec};
   const i=combos.findIndex(x=>x.label===label);if(i>=0)combos[i]=c;else combos.push(c);
   sv('envlabel-combos',combos);$('cLabel').value='';renderCombos();cMsg(`已存成組合按鈕「${label}」`);
@@ -386,6 +387,7 @@ $('cSave').addEventListener('click',()=>{
 /* ── 收件人列印名單 ── */
 const TITLES=['','先生','小姐','女士','君','經理','總經理'];
 const warnHtml=(r,i)=>`第 ${i+1} 位`+(!r.title?' <span class="warn">・稱謂未選</span>':'')+(!r.addr?' <span class="warn">・沒有地址</span>':'');
+const qtyOf=r=>Math.max(1,Math.min(99,parseInt(r.qty)||1));
 function renderList(){if(typeof renderCombos==='function'&&$('cBtns'))setTimeout(renderCombos);
   if(!st.list.length){$('list').innerHTML='<p class="note" style="margin:0 0 12px">列印名單是空的。從上方客戶資料或常用收件人點「加入」。</p>';return}
   $('list').innerHTML=st.list.map((r,i)=>`
@@ -402,6 +404,9 @@ function renderList(){if(typeof renderCombos==='function'&&$('cBtns'))setTimeout
       <div class="f"><label for="t${i}">電話</label><input id="t${i}" data-f="tel" inputmode="tel" value="${esc(r.tel)}"></div>
     </div>
     <div class="f"><label for="a${i}">地址</label><input id="a${i}" data-f="addr" value="${esc(r.addr)}"></div>
+    <div class="f"><label for="q${i}">份數（這位要印幾張標籤）</label>
+      <div class="qty"><button class="btn" data-qd="${i}" aria-label="減一份">－</button><input id="q${i}" data-f="qty" inputmode="numeric" value="${qtyOf(r)}"><button class="btn" data-qu="${i}" aria-label="加一份">＋</button>
+      ${ENVS[st.env].per>1?`<button class="btn link" data-qf="${i}">印滿一整張（${ENVS[st.env].per} 份）</button>`:''}</div></div>
   </div>`).join('')+'<datalist id="titles">'+TITLES.filter(Boolean).map(t=>`<option value="${t}">`).join('')+'</datalist>';
 }
 function addRecs(arr,msg){undo={list:st.list.slice()};st.list=st.list.concat(arr.map(r=>fixRec(Object.assign(blank(),r))));renderList();renderPages();save();showUndo(msg)}
@@ -416,10 +421,14 @@ const toast=m=>{$('toast').textContent=m};
 $('list').addEventListener('input',ev=>{const c=ev.target.closest('.rc');if(!c||!ev.target.dataset.f)return;const r=st.list[+c.dataset.i];r[ev.target.dataset.f]=ev.target.value;if(ev.target.dataset.f==='addr'&&!r.zipManual){const z=zipOf(r.addr);if(z){r.zip=z;const zi=$('z'+c.dataset.i);if(zi)zi.value=z}}if(ev.target.dataset.f==='zip')r.zipManual=true;const w=$('w'+c.dataset.i);if(w)w.innerHTML=warnHtml(r,+c.dataset.i);later()});
 $('list').addEventListener('change',ev=>{const c=ev.target.closest('.rc');if(!c||!ev.target.dataset.f)return;st.list[+c.dataset.i][ev.target.dataset.f]=ev.target.value;later()});
 $('list').addEventListener('click',ev=>{
+  const qb=ev.target.closest('[data-qd],[data-qu],[data-qf]');
+  if(qb){const i=+(qb.dataset.qd??qb.dataset.qu??qb.dataset.qf),r=st.list[i];
+    r.qty=qb.dataset.qf!==undefined?ENVS[st.env].per:qtyOf(r)+(qb.dataset.qu!==undefined?1:-1);r.qty=qtyOf(r);
+    $('q'+i).value=r.qty;renderPages();save();return}
   const d=ev.target.closest('[data-del]');
   if(d){const i=+d.dataset.del;undo={list:st.list.slice()};st.list.splice(i,1);renderList();renderPages();save();showUndo('已刪除 1 位');return}
   const f=ev.target.closest('[data-fav]');
-  if(f){const r=Object.assign({},st.list[+f.dataset.fav]);delete r.zipManual;if(!r.name){toast('請先填姓名');return}
+  if(f){const r=Object.assign({},st.list[+f.dataset.fav]);delete r.zipManual;delete r.qty;if(!r.name){toast('請先填姓名');return}
     const i=favs.findIndex(x=>x.name===r.name&&x.addr===r.addr);if(i>=0)favs[i]=r;else favs.push(r);sv(FKEY,favs);renderFavs();toast(`已把「${r.name}」存為常用收件人`)}
 });
 $('add').addEventListener('click',()=>{st.list.push(blank());renderList();renderPages();save();$('n'+(st.list.length-1)).focus()});
@@ -491,12 +500,12 @@ function renderPages(){
   const s=4*Math.min(window.devicePixelRatio||1,2)/1.4;
   pd.forEach((recs,i)=>drawPage(box.children[i].firstChild,s,recs));
   cur=Math.min(cur,pd.length-1);updNav();
-  $('sum').textContent=`信封 ${st.env}｜${st.list.length} 位收件人｜共 ${st.list.length?pd.length:0} 張 A4`;
+  const nl=st.list.reduce((a,r)=>a+qtyOf(r),0);$('sum').textContent=`信封 ${st.env}｜${st.list.length} 位收件人・${nl} 份標籤｜共 ${nl?pd.length:0} 張 A4`;
 }
 function updNav(){const n=$('pages').children.length;$('pgInfo').textContent=`第 ${cur+1} / ${n} 頁`;$('prev').disabled=cur<=0;$('next').disabled=cur>=n-1}
 function go(i){const b=$('pages');i=Math.max(0,Math.min(b.children.length-1,i));cur=i;b.children[i].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});updNav()}
 let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{renderPages();save()},150)};
-$('envs').addEventListener('click',ev=>{const b=ev.target.closest('.env');if(!b)return;st.env=b.dataset.k;cur=0;renderEnvs();renderPages();save()});
+$('envs').addEventListener('click',ev=>{const b=ev.target.closest('.env');if(!b)return;st.env=b.dataset.k;cur=0;renderEnvs();renderList();renderPages();save()});
 $('ori').addEventListener('change',ev=>{st.ori=ev.target.value;renderPages();save()});
 $('prev').addEventListener('click',()=>go(cur-1));$('next').addEventListener('click',()=>go(cur+1));
 $('pages').addEventListener('scroll',()=>{const b=$('pages');const w=(b.children[0]?.offsetWidth||1)+16;const i=Math.round(b.scrollLeft/w);if(i!==cur){cur=i;updNav()}},{passive:true});
