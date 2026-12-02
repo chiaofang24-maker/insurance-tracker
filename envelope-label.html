@@ -120,6 +120,7 @@ details summary{cursor:pointer;color:var(--red);min-height:36px;display:flex;ali
         <h2>2. 寄件人（印在左上角，前面加 From:）</h2>
         <div class="f"><label>常用寄件人（點一下套入）</label><div class="chips big" id="sBtns"></div></div>
         <div class="f"><label for="sName">姓名</label><input id="sName" autocomplete="off"></div>
+        <div class="f"><label for="sZip">郵遞區號（依地址自動填入）</label><input id="sZip" inputmode="numeric" autocomplete="off"></div>
         <div class="f"><label for="sAddr">地址</label><input id="sAddr" autocomplete="off"></div>
         <div class="f"><label for="sTel">電話</label><input id="sTel" inputmode="tel" autocomplete="off"></div>
         <div class="mk"><input id="sLabel" placeholder="按鈕名稱，例如：公司、家裡" autocomplete="off"><button class="btn sm" id="sSave">把上面的寄件人存成按鈕</button></div>
@@ -252,7 +253,7 @@ function layout(ctx,W,H,r,sd,pad,k,draw){
   const base=Math.min(H,210);
   let fs=Math.min(Math.max(base*0.042,3.6),6)*k;
   let y=pad;
-  const sTxt=[sd.name,sd.addr,sd.tel].filter(Boolean).join('　');
+  const sTxt=[sd.name,[sd.zip,sd.addr].filter(Boolean).join(' '),sd.tel].filter(Boolean).join('　');
   if(sTxt){
     const line='From: '+sTxt,sw=W-pad*2;
     ctx.font=`${fs}px ${FONT}`;
@@ -329,22 +330,27 @@ function renderEnvs(){
 
 /* ── 寄件人 ── */
 const same=(a,b)=>a.name===b.name&&a.addr===b.addr&&a.tel===b.tel;
+function mkSender(x){const sp=splitZip(x.addr||'');return{name:x.name||'',addr:sp.zip?sp.addr:(x.addr||''),tel:x.tel||'',zip:x.zip||sp.zip||zipOf(sp.addr||x.addr||''),zipManual:!!x.zipManual}}
 function renderSenders(){
   $('sBtns').innerHTML=senders.length?senders.map((x,i)=>`<span class="chip${same(x,st.sender)?' on':''}"><button data-sp="${i}" title="${esc(x.name+'｜'+x.addr)}">${esc(x.label||x.name)}</button><button class="x" data-sx="${i}" aria-label="刪除按鈕 ${esc(x.label||x.name)}">×</button></span>`).join(''):'<span class="note" style="margin:0">還沒有按鈕。填好下方寄件人，取個名稱後按「存成按鈕」。</span>';
-  $('sName').value=st.sender.name||'';$('sAddr').value=st.sender.addr||'';$('sTel').value=st.sender.tel||'';
+  $('sName').value=st.sender.name||'';$('sZip').value=st.sender.zip||'';$('sAddr').value=st.sender.addr||'';$('sTel').value=st.sender.tel||'';
 }
 const sMsg=m=>{$('sMsg').textContent=m;setTimeout(()=>$('sMsg').textContent='',3000)};
 $('sBtns').addEventListener('click',ev=>{
   const p=ev.target.closest('[data-sp]');
-  if(p){const x=senders[+p.dataset.sp];st.sender={name:x.name,addr:x.addr,tel:x.tel};renderSenders();renderPages();save();sMsg(`已套入「${x.label||x.name}」`);return}
+  if(p){const x=senders[+p.dataset.sp];st.sender=mkSender(x);renderSenders();renderPages();save();sMsg(`已套入「${x.label||x.name}」`);return}
   const d=ev.target.closest('[data-sx]');
   if(d){const i=+d.dataset.sx,x=senders[i];senders.splice(i,1);sv(SKEY,senders);renderSenders();
     $('sMsg').innerHTML='';const t=document.createElement('span');t.textContent=`已刪除「${x.label||x.name}」　`;const u=document.createElement('button');u.className='btn link';u.textContent='復原';u.onclick=()=>{senders.splice(i,0,x);sv(SKEY,senders);renderSenders();$('sMsg').textContent='已復原'};$('sMsg').append(t,u)}
 });
-for(const [id,f] of [['sName','name'],['sAddr','addr'],['sTel','tel']])
-  $(id).addEventListener('input',ev=>{st.sender[f]=ev.target.value;document.querySelectorAll('#sBtns .chip').forEach(c=>c.classList.remove('on'));later()});
+for(const [id,f] of [['sName','name'],['sZip','zip'],['sAddr','addr'],['sTel','tel']])
+  $(id).addEventListener('input',ev=>{
+    const sd=st.sender;sd[f]=ev.target.value;
+    if(f==='zip')sd.zipManual=!!ev.target.value.trim();
+    if(f==='addr'&&!sd.zipManual){sd.zip=zipOf(sd.addr);$('sZip').value=sd.zip}
+    document.querySelectorAll('#sBtns .chip').forEach(c=>c.classList.remove('on'));later()});
 $('sSave').addEventListener('click',()=>{
-  const x={label:$('sLabel').value.trim(),name:st.sender.name||'',addr:st.sender.addr||'',tel:st.sender.tel||''};
+  const x={label:$('sLabel').value.trim(),name:st.sender.name||'',addr:st.sender.addr||'',tel:st.sender.tel||'',zip:st.sender.zip||'',zipManual:!!st.sender.zipManual};
   if(!x.name&&!x.addr){sMsg('請先填寫寄件人');return}
   if(!x.label)x.label=x.name;
   const i=senders.findIndex(y=>y.label===x.label);
@@ -360,7 +366,7 @@ function renderCombos(){
 }
 $('cBtns').addEventListener('click',ev=>{
   const p=ev.target.closest('[data-cp]');
-  if(p){const c=combos[+p.dataset.cp];st.sender={name:c.sender.name,addr:c.sender.addr,tel:c.sender.tel};renderSenders();addRecs([c.rec],`已套入「${c.label}」`);cMsg(`已套入「${c.label}」：寄件人和收件人都換好了`);return}
+  if(p){const c=combos[+p.dataset.cp];st.sender=mkSender(c.sender);renderSenders();addRecs([c.rec],`已套入「${c.label}」`);cMsg(`已套入「${c.label}」：寄件人和收件人都換好了`);return}
   const d=ev.target.closest('[data-cx]');
   if(d){const i=+d.dataset.cx,c=combos[i];combos.splice(i,1);sv('envlabel-combos',combos);renderCombos();
     $('cMsg').innerHTML='';const t=document.createElement('span');t.textContent=`已刪除「${c.label}」　`;const u=document.createElement('button');u.className='btn link';u.textContent='復原';u.onclick=()=>{combos.splice(i,0,c);sv('envlabel-combos',combos);renderCombos();$('cMsg').textContent='已復原'};$('cMsg').append(t,u)}
@@ -372,7 +378,7 @@ $('cSave').addEventListener('click',()=>{
   if(ri===''){cMsg('請先在收件人名單加入這位收件人');return}
   if(!st.sender.name&&!st.sender.addr){cMsg('請先填寫寄件人');return}
   const rec=Object.assign({},st.list[+ri]);delete rec.zipManual;
-  const c={label,sender:{name:st.sender.name||'',addr:st.sender.addr||'',tel:st.sender.tel||''},rec};
+  const c={label,sender:{name:st.sender.name||'',addr:st.sender.addr||'',tel:st.sender.tel||'',zip:st.sender.zip||'',zipManual:!!st.sender.zipManual},rec};
   const i=combos.findIndex(x=>x.label===label);if(i>=0)combos[i]=c;else combos.push(c);
   sv('envlabel-combos',combos);$('cLabel').value='';renderCombos();cMsg(`已存成組合按鈕「${label}」`);
 });
@@ -523,6 +529,7 @@ $('pdf').addEventListener('click',async()=>{
 
 /* ── 啟動 ── */
 st.list.forEach(r=>{if(r.title===undefined)r.title=''});
+st.sender=mkSender(st.sender);
 renderEnvs();renderSenders();renderCombos();renderList();renderFavs();renderPages();
 fontReady.then(renderPages);
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderPages,200)});
