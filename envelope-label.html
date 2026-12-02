@@ -89,6 +89,9 @@ details summary{cursor:pointer;color:var(--red);min-height:36px;display:flex;ali
     <h2>1. 信封款式</h2>
     <div class="envs" id="envs"></div>
     <p class="info" id="envInfo"></p>
+    <div class="f" style="margin-top:12px"><label>收件人地址字體大小</label>
+      <div class="qty"><button class="btn" id="fsDn" aria-label="地址字體縮小">－</button><span id="fsVal" style="min-width:64px;text-align:center;font-size:17px"></span><button class="btn" id="fsUp" aria-label="地址字體放大">＋</button><button class="btn link" id="fsReset">回到預設</button></div>
+      <p class="note" style="margin-top:4px">地址太長時會自動縮小，盡量維持一行。</p></div>
     <div class="f" id="eOri" style="margin-top:10px;display:none">
       <label for="ori">E 款文字方向</label>
       <select id="ori"><option value="land">橫式（文字沿長邊）</option><option value="port">直立（文字沿短邊）</option></select>
@@ -269,10 +272,16 @@ function layout(ctx,W,H,r,sd,pad,k,draw){
   const fn=Math.min(Math.max(base*0.10,7),16)*k;
   const ft=fr*1.15;
   let ry=Math.max(H*0.36,y+fs*1.5);
-  ctx.font=`${fr}px ${FONT}`;
-  const top=['TO：'+(r.zip||''),...wrap(ctx,r.addr||'',mw)];
-  let aw=0;for(const l of top)aw=Math.max(aw,ctx.measureText(l).width);
-  for(const l of top){if(draw)ctx.fillText(l,x0,ry);ry+=fr*1.4}
+  const fa0=fr*(st.addrScale||1);let fa=fa0;
+  ctx.font=`${fa}px ${FONT}`;
+  const aW=ctx.measureText(r.addr||'').width;
+  if(aW>mw)fa=Math.max(fa0*mw/aW*0.995,fa0*0.7);       /* 盡量維持一行，最多縮到七成 */
+  ctx.font=`${fa0}px ${FONT}`;const zl='TO：'+(r.zip||''),zw=ctx.measureText(zl).width;
+  if(draw)ctx.fillText(zl,x0,ry);ry+=fa0*1.4;
+  ctx.font=`${fa}px ${FONT}`;
+  const al=wrap(ctx,r.addr||'',mw);
+  let aw=zw;for(const l of al)aw=Math.max(aw,ctx.measureText(l).width);
+  for(const l of al){if(draw)ctx.fillText(l,x0,ry);ry+=fa*1.4}
   ry+=fr*0.4;
   const nm=r.name||'',tail=[r.title,r.suf].filter(Boolean).join(' ');
   const ls=fn*0.18,chars=[...nm];
@@ -491,6 +500,13 @@ $('results').addEventListener('click',ev=>{
   b.textContent='已加入';b.disabled=true;
 });
 
+/* ── 地址字體大小 ── */
+function renderFs(){$('fsVal').textContent=Math.round((st.addrScale||1)*100)+'%';$('fsDn').disabled=(st.addrScale||1)<=0.71;$('fsUp').disabled=(st.addrScale||1)>=1.49}
+const setFs=v=>{st.addrScale=Math.round(Math.max(0.7,Math.min(1.5,v))*10)/10;renderFs();renderPages();save()};
+$('fsDn').addEventListener('click',()=>setFs((st.addrScale||1)-0.1));
+$('fsUp').addEventListener('click',()=>setFs((st.addrScale||1)+0.1));
+$('fsReset').addEventListener('click',()=>setFs(1));
+
 /* ── 預覽 ── */
 let cur=0;
 function renderPages(){
@@ -538,7 +554,7 @@ $('pdf').addEventListener('click',async()=>{
 
 /* ── 啟動 ── */
 st.list.forEach(r=>{if(r.title===undefined)r.title=''});
-st.sender=mkSender(st.sender);
+st.sender=mkSender(st.sender);renderFs();
 renderEnvs();renderSenders();renderCombos();renderList();renderFavs();renderPages();
 fontReady.then(renderPages);
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderPages,200)});
