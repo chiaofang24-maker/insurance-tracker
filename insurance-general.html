@@ -212,7 +212,7 @@ body{background:#F5FAFA;font-family:var(--h);}
 .e-rr-in{font-family:var(--h);font-size:13px;border:1.5px solid var(--sage);border-radius:10px;padding:6px 9px;background:#fff;color:var(--tfdp);outline:none;width:130px;}
 .e-save-btn{font-family:var(--h);font-size:13px;font-weight:600;padding:6px 16px;border-radius:10px;background:var(--tf);color:#fff;border:none;cursor:pointer;}
 .e-edit-btn{font-family:var(--h);font-size:13px;padding:6px 14px;border-radius:10px;background:#fff;color:var(--tfd);border:1.5px solid var(--sage);cursor:pointer;}
-#wa-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(0,60,55,.45);overflow:auto;-webkit-overflow-scrolling:touch;}
+#ce-overlay,#wa-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(0,60,55,.45);overflow:auto;-webkit-overflow-scrolling:touch;}
 .wa-box{background:#fff;max-width:520px;margin:14px auto;border-radius:18px;padding:16px;font-family:var(--h);color:var(--tfdp);}
 .wa-box h3{margin:0 0 10px;font-size:17px;}
 .wa-box label{display:block;font-size:12px;margin:8px 0 3px;color:#00695c;font-weight:600;}
@@ -591,6 +591,7 @@ function rendClientCard(name){
   html+='<div class="client-card-row"><span class="client-card-label">電話</span>'+(getBest('phone')?fmtPhone(getBest('phone')):'－')+'</div>';
   html+='<div class="client-card-row"><span class="client-card-label">車牌</span>'+(getBest('plate')||'－')+'</div>';
   html+='<div class="client-card-row"><span class="client-card-label">地址</span>'+(getBest('address')||'－')+'</div>';
+  html+='<button class="edit-btn" onclick="openClientEdit(\''+encodeURIComponent(name)+'\')">✏️ 編輯客戶資料</button>';
   html+='</div>';
   html+='<div class="policy-section-t">保單列表（共'+clientRecs.length+'筆）</div>';
   area.innerHTML=html;
@@ -619,6 +620,7 @@ function showClientModal(name){
   }
   infoHTML+='<div class="modal-info-row"><span class="modal-info-label">電話</span>'+(getBest('phone')?fmtPhone(getBest('phone')):'－')+'</div>';
   infoHTML+='<div class="modal-info-row"><span class="modal-info-label">地址</span>'+(getBest('address')||'－')+'</div>';
+  infoHTML+='<button class="edit-btn" onclick="closeModal();openClientEdit(\''+encodeURIComponent(name)+'\')">✏️ 編輯客戶資料</button>';
   infoHTML+='</div>';
   var polHTML='<div class="modal-section-t">所有保單（共'+clientRecs.length+'筆）</div>';
   clientRecs.forEach(function(pr){
@@ -643,6 +645,76 @@ function showClientModal(name){
   document.getElementById('modal-content').innerHTML='<div class="modal-title">'+(isCompany?'🏢 ':'👤 ')+title+'</div>'+infoHTML+polHTML;
   document.getElementById('client-modal').style.display='flex';
   document.body.style.overflow='hidden';
+}
+/* ── 編輯客戶基本資料（115.12.13 新增）：同一位客戶的所有保單一起更新 ── */
+function closeClientEdit(){var o=document.getElementById('ce-overlay');if(o)o.remove();document.body.style.overflow='';}
+function openClientEdit(enc){
+  var name=decodeURIComponent(enc);
+  var cr=recs.filter(function(r){return r.name===name;});
+  if(!cr.length)return;
+  function gb(f){var x=cr.find(function(r){return r[f]&&String(r[f]).trim()!=='';});return x?String(x[f]):'';}
+  var identity=gb('identity')||'個人';
+  var bd=normDate(gb('birthday')).split('-');
+  var cy=new Date().getFullYear(),yO='<option value="">年</option>',mO='<option value="">月</option>',dO='<option value="">日</option>';
+  for(var y=cy;y>=1920;y--)yO+='<option value="'+y+'"'+(bd[0]==y?' selected':'')+'>'+y+'年</option>';
+  for(var m=1;m<=12;m++){var mv=String(m).padStart(2,'0');mO+='<option value="'+mv+'"'+(bd[1]===mv?' selected':'')+'>'+m+'月</option>';}
+  for(var d=1;d<=31;d++){var dv=String(d).padStart(2,'0');dO+='<option value="'+dv+'"'+(bd[2]===dv?' selected':'')+'>'+d+'日</option>';}
+  var tx=function(id,v,ph,extra){return '<input type="text" id="'+id+'" value="'+waEsc(v)+'" placeholder="'+(ph||'')+'"'+(extra||'')+'>';};
+  closeClientEdit();
+  var ov=document.createElement('div');ov.id='ce-overlay';
+  ov.innerHTML='<div class="wa-box"><h3>✏️ 編輯客戶資料</h3>'
+    +'<div style="font-size:12px;color:#777;">修改後，這位客戶的 '+cr.length+' 筆保單會一起更新</div>'
+    +'<label>身份</label><select id="ce-identity" onchange="ceTogId()"><option'+(identity==='個人'?' selected':'')+'>個人</option><option'+(identity==='公司'?' selected':'')+'>公司</option></select>'
+    +'<label>姓名／負責人</label>'+tx('ce-name',name)
+    +'<div id="ce-co" style="display:'+(identity==='公司'?'block':'none')+';">'
+    +'<label>公司名稱</label>'+tx('ce-cname',gb('companyname'),'XX有限公司')
+    +'<label>統一編號</label>'+tx('ce-taxid',gb('taxid'),'12345678',' maxlength="8" inputmode="numeric"')+'</div>'
+    +'<label>身分證字號</label>'+tx('ce-idno',gb('idno'),'A123456789',' maxlength="10"')
+    +'<label>生日</label><div class="wa-row"><select id="ce-by" style="flex:2">'+yO+'</select><select id="ce-bm" style="flex:1">'+mO+'</select><select id="ce-bd" style="flex:1">'+dO+'</select></div>'
+    +'<label>聯絡電話</label>'+tx('ce-phone',fmtPhone(gb('phone')),'0912345678',' maxlength="10" inputmode="numeric"')
+    +'<label>地址</label>'+tx('ce-addr',gb('address'),'例：台南市善化區中山路1號')
+    +'<div id="ce-msg" style="font-size:13px;color:#c0392b;margin-top:8px;"></div>'
+    +'<button class="wa-btn" id="ce-go" onclick="saveClientEdit(\''+enc+'\')">儲存</button><button class="wa-btn g" onclick="closeClientEdit()">取消</button></div>';
+  document.body.appendChild(ov);document.body.style.overflow='hidden';ov.scrollTop=0;
+}
+function ceTogId(){document.getElementById('ce-co').style.display=document.getElementById('ce-identity').value==='公司'?'block':'none';}
+async function saveClientEdit(enc){
+  var oldName=decodeURIComponent(enc);
+  var v=function(id){return document.getElementById(id).value.trim();};
+  var msg=document.getElementById('ce-msg'),btn=document.getElementById('ce-go');
+  var identity=v('ce-identity'),name=v('ce-name'),idno=v('ce-idno').toUpperCase(),phone=v('ce-phone');
+  var by=v('ce-by'),bm=v('ce-bm'),bdd=v('ce-bd');
+  var birthday=(by&&bm&&bdd)?by+'-'+bm+'-'+bdd:'';
+  var companyname=identity==='公司'?v('ce-cname'):'',taxid=identity==='公司'?v('ce-taxid'):'';
+  if(!name){msg.textContent='請填寫姓名';return;}
+  if(idno&&!/^[A-Z][0-9]{9}$/.test(idno)){msg.textContent='身分證字號格式錯誤：1英文+9數字';return;}
+  if(phone&&!/^[0-9]{10}$/.test(phone)){msg.textContent='電話應為10碼數字';return;}
+  if(taxid&&!/^[0-9]{8}$/.test(taxid)){msg.textContent='統一編號應為8位數字';return;}
+  if((by||bm||bdd)&&!birthday){msg.textContent='生日的年、月、日要全部選，或全部不選';return;}
+  if(name!==oldName&&recs.some(function(r){return r.name===name;})){
+    if(!confirm('已經有另一位叫「'+name+'」的客戶。\n改名後兩位的保單會被當成同一人，確定要繼續嗎？'))return;
+  }
+  btn.disabled=true;btn.textContent='儲存中...';msg.textContent='';
+  setSb('sl2','更新客戶資料中...');
+  try{
+    var url=API+'?action=update_client&oldName='+encodeURIComponent(oldName)+'&name='+encodeURIComponent(name)
+      +'&idno='+encodeURIComponent(idno)+'&birthday='+encodeURIComponent(birthday)+'&phone='+encodeURIComponent(phone)
+      +'&address='+encodeURIComponent(v('ce-addr'))+'&identity='+encodeURIComponent(identity)
+      +'&companyname='+encodeURIComponent(companyname)+'&taxid='+encodeURIComponent(taxid);
+    var res=await fetch(url),d=await res.json();
+    if(!d||d.status!=='ok')throw new Error((d&&d.msg)||'後台沒有回應成功');
+    if(!d.updated)throw new Error('後台找不到這位客戶，請重新整理網頁後再試');
+    recs.forEach(function(r){if(r.name===oldName){
+      r.name=name;r.idno=idno;r.birthday=birthday;r.phone=phone;r.address=v('ce-addr');
+      r.identity=identity;r.companyname=companyname;r.taxid=taxid;}});
+    closeClientEdit();
+    setSb('sok','已更新客戶資料（'+d.updated+' 筆保單）');
+    var sq=document.getElementById('sq');if(sq.value.trim()===oldName)sq.value=name;
+    rendS();rendE();updSt();
+  }catch(e){
+    msg.textContent='儲存失敗：'+(e.message||e);setSb('ser','更新客戶資料失敗');
+    btn.disabled=false;btn.textContent='儲存';
+  }
 }
 function closeModal(){document.getElementById('client-modal').style.display='none';document.body.style.overflow='';}
 function closeModalOuter(e){if(e.target===document.getElementById('client-modal'))closeModal();}
