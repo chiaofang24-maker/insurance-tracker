@@ -1048,6 +1048,10 @@ function openWA(enc){
     else P=[String(y-1911),m,d,String(y+1-1911),m,d];
   }
   var prem=r.totalpremium||r.premium||'';
+  if(ty==='車險'&&dets.length){ // 車險：只計算任意險，排除強制險
+    var vp=0;dets.forEach(function(x){if(String(x.name||'').indexOf('強制')<0)vp+=parseFloat(x.premium)||0;});
+    prem=vp?String(vp):'';
+  }
   var car=ty==='車險',fire=/火險|地震/.test(ty),liab=/責任|意外/.test(ty),oth=!(car||fire||liab);
   var cb=function(id,l,on){return '<label class="wa-chk"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'>'+l+'</label>';};
   var tx=function(id,v,ph){return '<input type="text" id="'+id+'" value="'+waEsc(v)+'" placeholder="'+(ph||'')+'">';};
