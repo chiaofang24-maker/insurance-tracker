@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>風險來了，錢夠嗎？</title>
+<meta name="claude:search" content="一款手機友善的互動小遊戲，玩家輸入自己的名字、選擇人生身分，由顧問角色陪同翻開風險命運卡，在住院、癌症、長期照顧、身故等情境中做選擇，長了翅膀的存錢筒會即時累積風險發生時會飛走的錢。每題可選預設選項、自己填金額，或請系統先用一般常見值，並能點開小知識卡看參考費用與資料來源，最後產生各風險的安心金額與細項明細。類似保障需求試算的遊戲化問卷。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#b8c2c8,#24292d);--card:light-dark(#fff,#30363a);--ink:light-dark(#2e3134,#f2f2ef);--soft:light-dark(#6b7378,#b8c2c8);--gold:#eee806;--coral:light-dark(#2e3134,#eee806);--teal:light-dark(#5f6a70,#c9d0d4);--line:light-dark(#dfe4e7,#4a5258);--tile:light-dark(#f8f9fa,#394045);--field:light-dark(#fff,#262b2f);--soft-y:light-dark(#fbf9c8,#3e3d22);--onbg:light-dark(#2e3134,#f2f2ef);--charc:#3a3e42}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--charc);color:#fff;border-bottom:3px solid var(--gold)}
+#bar b{font-weight:900;font-size:15px;flex:1}
+#pig{display:flex;align-items:center;gap:6px;background:#ffffff1f;border-radius:99px;padding:3px 14px 3px 4px}
+#pig svg{width:54px;height:38px;overflow:visible}
+#pig .w{transform-box:fill-box;transform-origin:right center}#pig .w2{transform-origin:left center}
+#pig.pop .w{animation:flap .25s 3 alternate}#pig.pop svg{animation:lift .75s}
+@keyframes flap{to{transform:rotate(-28deg)}}#pig.pop .w2{animation-name:flap2}@keyframes flap2{to{transform:rotate(28deg)}}
+@keyframes lift{40%{transform:translateY(-6px)}}
+#pig small{display:block;font-size:11px;line-height:1.2;color:#e4e4e0}
+#pigv{font-weight:900;font-size:18px;line-height:1.2;color:#eee806;font-variant-numeric:tabular-nums}
+main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+.panel{background:var(--card);border-radius:22px;padding:22px 20px;box-shadow:0 14px 40px #0004}
+h1{font-size:clamp(32px,9vw,46px);line-height:1.08;font-weight:900;margin:8px 0 10px;color:var(--onbg)}
+h2{font-size:24px;line-height:1.2;font-weight:900;margin:0 0 6px}
+.sub{color:var(--soft);font-size:15px;margin:0 0 16px}
+.big{display:block;width:100%;min-height:54px;border-radius:16px;background:var(--gold);color:#2e3134;box-shadow:0 3px 0 #c9c300;font-weight:900;font-size:18px;margin-top:16px}
+.big:disabled{opacity:.4}
+.ghost{background:transparent;color:var(--soft);min-height:44px;font-size:15px;text-decoration:underline}
+.onbg{color:var(--onbg)}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+</style>
+<div id="bar"><button id="home" data-home aria-label="回首頁"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>首頁</button><b>風險來了，錢夠嗎？</b><div id="pig"><svg viewBox="-12 0 64 40" aria-hidden="true"><path class="w" d="M6 18c-6-8-14-8-17-4 4 0 6 2 5 4-3-1-6 1-6 3 4-1 7 1 7 3-2 0-4 2-3 4 5 0 11-4 14-10z" fill="#fff"/><path class="w w2" d="M30 15c4-9 12-11 16-8-4 1-5 3-4 5 3-2 6-1 7 1-4 1-6 3-6 5 2-1 5 0 5 2-5 2-12 0-18-5z" fill="#fff" opacity=".85"/><ellipse cx="20" cy="23" rx="15" ry="12" fill="#f6a5b5"/><circle cx="31" cy="21" r="5" fill="#f28ea3"/><circle cx="30" cy="20" r="1" fill="#7a3346"/><circle cx="32.5" cy="20" r="1" fill="#7a3346"/><circle cx="24" cy="18" r="1.6" fill="#3b2a2e"/><path d="M14 11l4 5h-6z" fill="#f28ea3"/><rect x="15" y="10" width="8" height="2.5" rx="1" fill="#7a3346"/><rect x="10" y="32" width="4" height="5" rx="1.5" fill="#f28ea3"/><rect x="24" y="32" width="4" height="5" rx="1.5" fill="#f28ea3"/></svg><span><small>風險來時會飛走的錢</small><span id="pigv">0</span></span></div></div>
+<main id="app"></main>
+
+<style>
+.hero{padding:18px 4px 8px;color:var(--onbg)}
+.hero .ttl{white-space:nowrap;font-size:clamp(26px,8.6vw,46px)}
+.hero p{font-size:17px;max-width:30em}
+.deck{display:flex;justify-content:center;gap:10px;margin:22px 0 8px}
+.mini{width:72px;height:100px;border-radius:12px;background:#eee806;color:#2e3134;border:3px solid #fff;box-shadow:0 8px 20px #0005;display:grid;place-items:center;font-weight:900;font-size:28px}
+.mini:nth-child(1){transform:rotate(-10deg) translateY(8px)}.mini:nth-child(3){transform:rotate(10deg) translateY(8px)}
+.mini:nth-child(2){background:#5f6a70;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.who{background:var(--tile);border:2px solid var(--line);border-radius:16px;padding:12px 10px;text-align:center;min-height:44px}
+.who svg{width:72px;height:72px;display:block;margin:0 auto 4px}
+.who b{display:block;font-size:15px}.who small{color:var(--soft);font-size:13px;line-height:1.35;display:block}
+.who.on{border-color:var(--gold);background:var(--soft-y)}
+.f{display:grid;gap:4px;margin-bottom:12px}
+.f label{font-weight:700;font-size:15px}
+.f input{font:inherit;font-size:17px;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--ink)}
+.f small{color:var(--soft);font-size:13px}
+.f.name input{border-color:var(--gold);font-weight:700}
+.lv{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--tile);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:56px}
+.lv .ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:#fff;text-shadow:0 1px 2px #0005;font-style:normal}
+.lv span{flex:1}.lv span small{display:block;color:var(--soft);font-size:13px}
+.lv .ck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;font-style:normal}
+.lv.on{border-color:var(--gold)}.lv.on .ck{background:var(--gold);border-color:var(--gold);color:#222}
+.lv[disabled]{opacity:.5;cursor:default}
+.tag{font-size:12px;background:var(--gold);color:#2e3134;font-weight:700;border-radius:99px;padding:1px 8px;margin-inline-start:6px;vertical-align:2px}
+.cat{margin:18px 0 4px}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.ctile{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--tile);border:2px solid var(--line);border-top:6px solid var(--cc);border-radius:16px;padding:10px 8px 12px;min-height:150px}
+.ctile .lvart{width:96px;height:60px;margin:0 0 4px}.ctile b{font-size:18px;font-weight:900}.ctile small{font-size:12px;color:var(--soft);line-height:1.3}
+.ctile .cnt{margin-top:6px;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:var(--line)}
+.ctile.on{border-color:var(--gold);border-top-color:var(--cc)}.ctile.on .cnt{background:var(--gold);color:#2e3134}
+.cgrid .ctile:last-child:nth-child(odd){grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}.chip{display:flex;align-items:center;gap:6px;background:var(--gold);color:#2e3134;font-weight:700;border-radius:99px;padding:6px 12px;min-height:36px;font-size:14px}.chip i{font-style:normal;font-weight:900}
+.swp{flex:none;font-style:normal;font-weight:900;font-size:13px;background:#2e3134;color:#fff;border-radius:99px;padding:4px 12px}
+.cath{display:flex;align-items:flex-start;gap:10px;border-left:6px solid var(--cc);padding:2px 0 2px 12px;margin-bottom:10px}
+.cath div{flex:1}.cath b{font-size:19px;font-weight:900;margin-inline-end:8px}.cath span{font-size:13px;color:var(--soft);font-weight:700}.cath small{display:block;color:var(--soft);font-size:13px;line-height:1.4;margin-top:2px}
+.cati{flex:none;min-height:36px;padding:0 12px;border-radius:99px;background:var(--gold);color:#2e3134;font-weight:900;font-size:14px}
+.lv.lk{min-height:48px;padding:6px 12px;border-style:dashed}.lv.lk .ic{width:30px;height:30px;font-size:14px}
+.sec{font-weight:900;font-size:14px;color:var(--soft);margin:16px 0 8px}
+.talk{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px}
+.talk svg,.talk img{flex:none;width:58px;height:58px}.talk img{border-radius:50%;object-fit:cover;border:3px solid #eee806;background:#dfe9f5}
+.talk.adv .bub{border-color:var(--gold)}
+.bub{position:relative;background:var(--tile);border:2px solid var(--line);border-radius:16px;padding:10px 14px;font-size:16px}
+.bub .who-n{display:block;font-size:12px;font-weight:900;color:var(--teal)}
+.divider{border:0;border-top:2px dashed var(--line);margin:4px 0 16px}
+</style>
+
+<style>
+.stage{perspective:1000px;margin:6px 0 8px}
+.flip{position:relative;height:300px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.4,.5,1);cursor:pointer}
+.flip.open{transform:rotateY(180deg);cursor:default}
+.flip.still{transition:none}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;border:4px solid #fff;box-shadow:0 16px 40px #0006;display:grid;place-items:center;text-align:center;padding:20px}
+.back{background:#eee806 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M8 8l40 14-18 4-4 22z' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E");color:#2e3134}
+.back b{font-size:22px;font-weight:900;background:#fff;box-shadow:0 4px 14px #0002;border-radius:14px;padding:10px 18px}
+.front{transform:rotateY(180deg);background:var(--card)}
+.front .ev{display:inline-block;font-size:13px;font-weight:900;color:#2e3134;background:#eee806;border-radius:99px;padding:2px 12px}
+.front h2{font-size:28px;margin:8px 0}
+.front p{margin:0;color:var(--soft);font-size:16px}
+.qn{font-size:13px;font-weight:900;color:var(--teal)}
+.q{font-size:20px;font-weight:900;line-height:1.3;margin:2px 0 12px}
+.opt{display:flex;gap:10px;align-items:stretch;margin-bottom:10px}
+.pick{flex:1;display:block;width:100%;text-align:start;background:var(--tile);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:56px;transition:transform .15s}
+.pick:active{transform:scale(.98)}
+.pick b{display:block;font-size:16px}.pick small{color:var(--soft);font-size:13px}
+.pick.on{border-color:var(--gold);background:var(--soft-y)}
+.info{flex:none;width:48px;border-radius:14px;background:#5f6a70;color:#fff;font-weight:900;font-size:18px;font-style:italic;font-family:Georgia,serif}
+.own{padding:0;margin-bottom:10px}.ownb{display:block;width:100%;text-align:start;background:none;padding:12px 14px;min-height:56px}.ownb b{display:block;font-size:16px}.ownb small{color:var(--soft);font-size:13px}
+.ownf{display:flex;align-items:center;gap:8px;padding:0 14px 12px}.ownf input{flex:1;font:inherit;font-size:18px;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--gold);background:var(--field);color:var(--ink)}.ownf span{flex:none;font-weight:700;font-size:15px}
+.dunno{margin-bottom:10px;border-style:dashed}
+.tip{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--soft-y);border-radius:14px;padding:10px 14px;min-height:48px;margin:4px 0 6px;color:var(--ink);font-weight:700;font-size:15px}
+.tip i{flex:none;width:28px;height:28px;border-radius:50%;background:#5f6a70;color:#fff;display:grid;place-items:center;font-family:Georgia,serif;font-weight:900}
+.lvart{display:block;width:160px;height:100px;margin:0 auto 6px}
+.pick.wimg{display:flex;align-items:center;gap:12px}.room{flex:none;width:68px;height:40px}
+.info{font-style:normal!important;font-family:inherit!important;font-size:14px!important;width:56px!important;line-height:1.2}
+.tip{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--soft-y);border:2px solid var(--gold);border-radius:14px;padding:10px 12px;min-height:56px;margin:0 0 12px;color:var(--ink);font-weight:900;font-size:15px}
+.tip i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--gold);color:#2e3134;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:18px}
+.tip span{flex:1}.tip span small{display:block;font-weight:500;font-size:12px;color:var(--soft)}.tip em{flex:none;font-style:normal;font-size:13px;background:#2e3134;color:#fff;border-radius:99px;padding:4px 10px}
+.calcb{display:block;width:100%;text-align:start;background:#2e3134;color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;min-height:56px}.calcb b{display:block;color:#eee806}.calcb small{font-size:13px;color:#d8dcdf}
+.calcr{border:2px solid var(--gold);border-radius:14px;padding:4px 12px;margin-top:8px}.item.tot{font-weight:900;font-size:17px}
+.ck2{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.ck2 input{width:22px;height:22px}
+#home{display:flex;align-items:center;gap:4px;background:#ffffff1f;color:#fff;border-radius:99px;padding:0 12px 0 8px;min-height:40px;font-weight:700;font-size:14px}#home svg{width:18px;height:18px}
+#bar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:440px){#bar b{visibility:hidden}}
+.pmsg{min-height:22px;color:#b24a00;font-weight:700;font-size:14px;margin-top:8px}.pmsg.shake{animation:shk .4s}@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.react{min-height:24px;font-size:14px;color:var(--teal);font-weight:700;margin-top:4px}
+.steps{display:flex;gap:6px;margin-bottom:12px}.steps i{flex:1;height:6px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--gold)}
+</style>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:20;background:#0009;display:none;align-items:flex-end;justify-content:center}
+#sheet.show{display:flex}
+#sheet .in{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:82vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 20px 28px;animation:up .3s}
+@keyframes up{from{transform:translateY(40%)}}
+#sheet h3{margin:0 0 4px;font-size:20px;font-weight:900}
+#sheet .k{display:inline-block;font-size:12px;font-weight:900;background:var(--gold);color:#222;border-radius:99px;padding:2px 10px;margin-bottom:8px}
+#sheet ul{padding-inline-start:20px;margin:8px 0}#sheet li{margin-bottom:6px}
+#sheet .src{font-size:13px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px;color:var(--soft)}
+#sheet .src a{color:var(--teal);display:block;margin-top:4px;overflow-wrap:anywhere}
+#sheet .x{min-height:48px;width:100%;border-radius:14px;background:var(--line);font-weight:700;margin-top:14px}
+</style>
+
+<style>
+.total{text-align:center;padding:6px 0 14px}
+.total small{display:block;color:var(--soft);font-weight:700}
+.total b{display:inline-block;font-size:clamp(36px,10vw,50px);font-weight:900;color:var(--ink);line-height:1.1;background:linear-gradient(transparent 62%,#eee806aa 62%);padding:0 6px}
+.lvbox{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.lvbox .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:900;font-size:18px}
+.lvbox .h em{font-style:normal;color:var(--ink);border-bottom:4px solid #eee806}
+.track{height:10px;border-radius:9px;background:var(--line);margin:8px 0 6px;overflow:hidden}.track i{display:block;height:100%;border-radius:9px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.item div small{display:block;color:var(--soft);font-size:13px}
+.item b{flex:none;font-variant-numeric:tabular-nums}
+.disc{font-size:13px;color:var(--soft);background:light-dark(#f1f3f4,#262b2f);border-radius:12px;padding:12px;margin-top:14px}
+.warn{background:var(--soft-y);color:var(--ink)}
+</style>
+
+<div id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheetin"></div></div>
+
+<script>
+{
+const ADV='巧巧';
+const S={
+  tvbsDrug:{n:'TVBS 新聞（2026/05）前10大藥費 5款抗癌',u:'https://news.tvbs.com.tw/health/3190502'},
+  tvbsLimit:{n:'TVBS 健康2.0：癌症自費與給付限縮',u:'https://health.tvbs.com.tw/cancer/357425'},
+  tvbsImmu:{n:'TVBS 健康2.0：免疫療法健保擴大給付',u:'https://health.tvbs.com.tw/review/356492'},
+  mohw:{n:'衛福部新聞稿：115年12月起癌症新藥給付延伸至早期',u:'https://www.mohw.gov.tw/cp-16-88683-1.html'},
+  udnCost:{n:'經濟日報：健保三大財務缺口（病房差額、自費醫材、長照）',u:'https://money.udn.com/money/story/5613/9149781'},
+  cw:{n:'天下雜誌：長照10年要花多少錢',u:'https://www.cw.com.tw/article/5141960'},
+  ltc3:{n:'TVBS 健康2.0：長照3.0 外籍看護家庭補助',u:'https://health.tvbs.com.tw/nutrition/363233'},
+  dv:{n:'衛福部：達文西手術比照腹腔鏡給付',u:'https://mohw.gov.tw/cp-16-72990-1.html'},
+  bone:{n:'TVBS 健康2.0：骨折鋼板迷思',u:'https://health.tvbs.com.tw/medical/330618'},
+  ch:{n:'康健：骨科手術與保險理賠',u:'https://www.commonhealth.com.tw/article/93803'},
+  ra:{n:'健康醫療網：健保放寬生物相似藥給付（2026/12）',u:'https://www.mirrormedia.mg/external/healthnews_70659'},
+  ret1:{n:'TVBS 健康2.0：勞退平均月領',u:'https://health.tvbs.com.tw/nutrition/356408'},
+  ret2:{n:'中時：台灣人壽 2026 退休調查',u:'https://wantrich.chinatimes.com/news/20260601900615-420101'},
+  ret3:{n:'今周刊：退休每月 5 萬試算',u:'https://www.businesstoday.com.tw/article/category/183023/post/202609100007/'},
+  lbs:{n:'臺中市勞工局：勞保老年年金計算實例',u:'https://www.labor.taichung.gov.tw/media/1237869/114年職業工會-漁會業務說明會-勞保-災保給付實務作業及常見案例解析-上.pdf'},
+  lr:{n:'中時：勞退月領只到平均餘命',u:'https://wantrich.chinatimes.com/news/20241126900003-420501'}
+};
+const WHO=[
+ {id:'fresh',n:'社會新鮮人',d:'單身・收入剛起步',age:24,inc:35000,exp:22000,mort:0,kids:0,rec:['hosp','cancer','inj']},
+ {id:'single',n:'單身上班族',d:'自己顧好自己',age:32,inc:50000,exp:30000,mort:0,kids:0,rec:['hosp','cancer','dis','ltc']},
+ {id:'dink',n:'頂客族',d:'夫妻無子女',age:36,inc:60000,exp:40000,mort:6000000,kids:0,rec:['hosp','cancer','ltc','death']},
+ {id:'family',n:'家庭支柱',d:'有房貸、有小孩',age:40,inc:70000,exp:50000,mort:8000000,kids:2,rec:['hosp','cancer','ltc','death']},
+ {id:'solo',n:'單親家長',d:'一個人撐起家',age:38,inc:48000,exp:38000,mort:3000000,kids:1,rec:['hosp','cancer','dis','death']},
+ {id:'self',n:'自營工作者',d:'收入不固定',age:35,inc:60000,exp:35000,mort:0,kids:0,rec:['hosp','cancer','dis','retire']},
+ {id:'pre',n:'屆退族',d:'50–65 歲',age:56,inc:65000,exp:40000,mort:1500000,kids:0,rec:['cancer','ltc','retire']},
+ {id:'retire',n:'退休族',d:'已退休',age:68,inc:25000,exp:30000,mort:0,kids:0,rec:['ltc','hosp','cancer']}
+];
+const CAT=[
+ {id:'early',t:'走太快',s:'早逝風險',c:'#3a3e42',d:'突然離開時，房貸、子女教育和家人生活費的缺口',lv:['death'],
+  b:['如果家庭經濟支柱突然離開，房貸、子女教育費和家人的生活費，都可能頓失依靠。','常見的準備方式：<b>定期壽險、終身壽險</b>，用來守住家庭責任。']},
+ {id:'ill',t:'生病就醫',s:'疾病醫療風險',c:'#d9d300',d:'住院、手術、癌症與重大傷病的自費醫材、新藥與停工成本',lv:['hosp','surg','cancer','ra'],
+  b:['住院、手術、癌症或重大傷病，除了自費醫材與新藥，也常伴隨一段<b>無法工作的時間</b>。','常見的準備方式：<b>實支實付醫療險、重大傷病或癌症一次金</b>，再搭配緊急預備金。']},
+ {id:'acc',t:'意外',s:'意外傷害風險',c:'#9aa5ac',d:'在家跌倒、戶外活動受傷帶來的醫療費、骨折與失能',lv:['inj','dis'],
+  b:['意外常常來得突然，像是在家跌倒或戶外活動受傷，除了<b>醫療費與骨折</b>，嚴重時還可能造成<b>失能</b>。','常見的準備方式：<b>意外傷害險</b>（含意外醫療、骨折、失能給付）。']},
+ {id:'care',t:'失能與長照',s:'照顧風險',c:'#5f6a70',d:'需要長期被照顧時，看護與機構的費用',lv:['ltc'],
+  b:['需要長期被照顧時，看護、機構和耗材會變成<b>每個月的固定支出</b>，而且可能持續很多年。','常見的準備方式：<b>長照險、失能險</b>。']},
+ {id:'long',t:'活太久',s:'長壽／退休金不足風險',c:'#8f9aa1',d:'退休後的現金流，要撐 20～30 年的生活',lv:['retire'],
+  b:['退休後可能要靠存款撐 <b>20～30 年</b>的生活，現金流不夠就會成為壓力。','常見的準備方式：<b>長期儲蓄、年金或投資配置</b>。']}
+];
+const n=x=>Math.round(x).toLocaleString();
+const yrs65=p=>Math.max(10,65-p.age);
+const LV={
+ hosp:{n:'住院',c:'#d9d300',art:'hosp',ev:'命運卡・住院',t:'突然要住院了！',s:'急性腸胃炎合併感染，醫生說要住院觀察。',
+  qs:[
+   {v:[7,14,30],u:'天',q:'你想先準備住幾天的費用？',say:'醫生說要住一陣子……我想要準備幾天呢？',o:[{l:'7 天',s:'短期住院'},{l:'14 天',s:'中等時間'},{l:'30 天',s:'保守多準備一點'}],
+    info:{t:'住院天數怎麼抓？',k:'小知識',b:['住院期間除了醫療費，還有一筆常被忽略的支出：<b>沒上班的收入</b>。','本遊戲會自動用「月收入 ÷ 30 × 住院天數」算進安心金額。','自營工作者沒有請假薪水，這筆影響會更明顯。'],src:[]}},
+   {v:[0,2500,5000],u:'元／天（差額）',q:'你想住哪一種病房？',say:'病房好多種，我想住……',o:[{l:'健保房',s:'3–4 人一間，不用補差額',img:'room3'},{l:'雙人房',s:'每天補差額（示意 2,500 元）',img:'room2'},{l:'單人房',s:'安靜隱私（示意 5,000 元）',img:'room1'}],
+    info:{t:'病房差額是什麼？',k:'資料更新：2026',b:['健保給付的是一般病房（多為 3–4 人房），住這種病房<b>不用補房費差額</b>。','想升等到雙人房或單人房，就要自己付差額。依媒體整理的醫院資料，大型醫院的雙人房、單人房每天自付多在<b>數千元到一萬多元</b>之間。','遊戲中的 2,500 元、5,000 元為示意值，實際以各醫院公告為準。'],src:[S.udnCost]}},
+   {v:[0,1800,3000],u:'元／天',q:'住院期間誰來照顧你？',say:'家人要上班……該怎麼辦？',o:[{l:'其他親友',s:'不另外花錢'},{l:'請半天看護',s:'示意每天 1,800 元'},{l:'請全天看護',s:'示意每天 3,000 元'}],
+    info:{t:'住院看護怎麼算？',k:'小知識',b:['看護費常是住院時<b>最大筆的自費支出之一</b>，和病房差額並列。','部分醫院有參加健保「住院整合照護計畫」，可以減輕請看護的負擔，住院時可以先問醫院。','遊戲中的看護金額為示意值，正式版會補上最新行情與來源。'],src:[]}}
+  ],
+  items:(a,p,l)=>{const d=a[0]||0;return [['病房差額',`${l[1]}：每天 ${n(a[1]||0)} 元 × ${d} 天`,(a[1]||0)*d],['看護費',`${l[2]}：每天 ${n(a[2]||0)} 元 × ${d} 天`,(a[2]||0)*d],['住院期間收入損失',`月收入 ${n(p.inc)} 元 ÷ 30 × ${d} 天`,Math.round(p.inc/30*d)]]},
+  react:['住院期間的收入損失已經算進去了','叮！病房差額加進存錢筒','叮！照顧費用也準備好了']},
+ surg:{n:'手術開刀',c:'#e0da2e',art:'surg',ev:'命運卡・手術',t:'醫生說要開刀',s:'檢查發現膽結石，醫生建議安排手術，有幾種方式可以選。',
+  qs:[
+   {v:[0,80000,250000],u:'萬元',sc:10000,q:'你想用哪一種方式開刀？',say:'聽說現在開刀有很多新方法……我該選哪個？',o:[{l:'傳統手術',s:'健保給付'},{l:'微創手術＋自付差額醫材',s:'示意 8 萬元'},{l:'達文西機械手臂手術',s:'示意 25 萬元'}],
+    info:{t:'達文西手術要自費嗎？',k:'資料更新：2023',b:['健保已陸續把部分達文西手術的<b>手術費</b>，比照胸（腹）腔鏡手術給付，但<b>達文西相關醫材仍要自費</b>。','沒有納入的項目，手術費和醫材都要自己負擔。','遊戲中的金額為示意值，實際依醫院與術式而定。'],src:[S.dv]}},
+   {v:[7,14,30],u:'天',q:'開刀後，你想休養多久再回去上班？',say:'傷口還在痛……我想好好休息幾天。',o:[{l:'1 週',s:'盡快回到工作'},{l:'2 週',s:'給自己一點時間'},{l:'1 個月',s:'完整休養'}],
+    info:{t:'休養期間的收入',k:'小知識',b:['本遊戲用「月收入 ÷ 30 × 休養天數」計算這段時間的收入損失。'],src:[]}},
+   {v:[0,10000,30000],u:'元',q:'術後恢復，你想多準備多少錢？',say:'營養品、回診交通……好像也要花錢。',o:[{l:'不另外準備',s:'0 元'},{l:'準備 1 萬',s:'營養品、交通'},{l:'準備 3 萬',s:'加上看護、復健'}],
+    info:{t:'術後的隱形開銷',k:'小知識',b:['出院後還有回診交通、營養補充、傷口照護用品，有時也需要短期看護。'],src:[]}}
+  ],
+  items:(a,p,l)=>{const d=a[1]||0;return [['手術自費',l[0],a[0]||0],['休養期間收入損失',`月收入 ${n(p.inc)} 元 ÷ 30 × ${d} 天`,Math.round(p.inc/30*d)],['術後恢復',l[2],a[2]||0]]},
+  react:['手術費用加進存錢筒','休養期間的收入算進去了','術後恢復也準備好了']},
+ cancer:{n:'癌症',c:'#c9c200',art:'cancer',ev:'命運卡・重大疾病',t:'健檢報告出來了……',s:'醫生說發現了腫瘤，需要開始治療，有幾種方式可以選。',
+  qs:[
+   {v:[100000,1000000,1900000,2000000],u:'萬元',sc:10000,q:'你希望用哪種方式治療？',say:'醫生說有好幾種治療方式……我想選？',o:[{l:'健保給付的治療',s:'自付部分示意 10 萬元'},{l:'自費標靶藥物',s:'一年約 100 多萬元'},{l:'自費免疫療法',s:'一年可能近 200 萬元'},{l:'醫院外的療法',s:'出國治療、療養旅行（示意 200 萬元）'}],
+    infos:[
+     {t:'健保給付的治療',k:'資料更新：2026/12',b:['健保給付範圍持續擴大，例如<b>115 年 12 月起</b>，部分肺癌、乳癌新藥給付已延伸到早期病人。','不過病友團體調查發現，近 5 年新納入健保的癌藥，<b>約 67% 有限縮條件</b>（限制用藥期間、不能和其他藥併用等），所以「健保有給付」不代表「你一定用得到」。','自付 10 萬元為示意值，包含部分負擔、自費醫材與雜支。'],src:[S.mohw,S.tvbsLimit]},
+     {t:'自費標靶藥物',k:'資料更新：2026/05',b:['以肺癌標靶藥「泰格莎」為例，醫師表示患者每天服用，<b>一整年約需 100 多萬元</b>。','新聞報導當時健保只給付晚期肺癌；115 年 12 月起已擴大到早期術後輔助治療，但仍有條件限制。','不同癌別、藥物差異很大，此為代表性參考值。'],src:[S.tvbsDrug,S.mohw]},
+     {t:'自費免疫療法',k:'資料更新：2025',b:['健保自 2025 年 6 月起，擴大三種癌別的免疫療法給付，估計<b>符合條件的病人每年最多省下近 192 萬元藥費</b>。','換句話說，不符合給付條件的人，可能要自己負擔接近這個金額。','除了藥費，還有收入減少、照顧人力、交通等非醫療支出。'],src:[S.tvbsImmu]},
+     {t:'醫院外的療法',k:'示意值・待確認',b:['有些人會選擇<b>出國接受治療</b>，或是到環境安靜的地方<b>長期療養</b>。','這類費用包含治療費、交通、住宿與家人陪同的開銷，差異非常大。','遊戲中的 200 萬元為示意值，正式版會補上參考資料。'],src:[]}
+    ]},
+   {v:[3,6,12],u:'個月',q:'治療期間，你想休息多久不用工作？',say:'治療很辛苦，我想好好休息……',o:[{l:'3 個月',s:'盡快回到工作'},{l:'6 個月',s:'給自己一些時間'},{l:'1 年',s:'完整休養'}],
+    info:{t:'為什麼要算收入？',k:'小知識',b:['癌症治療常是<b>長期抗戰</b>，很多人在治療期間需要減少工作或暫停工作。','本遊戲用「月收入 × 休息月數」計算這段時間的收入缺口。'],src:[S.tvbsImmu]}},
+   {v:[0,10000,30000],u:'元／月',q:'康復期間，每月想多準備多少錢？',say:'營養品、交通、看護……每月還要多花多少？',o:[{l:'不另外準備',s:'0 元'},{l:'每月 1 萬',s:'營養品、交通'},{l:'每月 3 萬',s:'含看護或家人請假'}],
+    info:{t:'非醫療支出',k:'小知識',b:['醫師提醒，癌友的財務壓力不只來自醫療費，還包括<b>收入短少、照護人力、就醫交通</b>等支出。','本遊戲用「每月金額 × 休息月數」計算。'],src:[S.tvbsImmu]}}
+  ],
+  items:(a,p,l)=>{const m=a[1]||0;return [['治療費用',l[0],a[0]||0],['治療期間收入損失',`月收入 ${n(p.inc)} 元 × ${m} 個月`,p.inc*m],['康復期間額外開銷',`${l[2]}：每月 ${n(a[2]||0)} 元 × ${m} 個月`,(a[2]||0)*m]]},
+  react:['治療費用加進存錢筒','收入缺口也算進去了','康復期間的生活也安心了']},
+ ra:{n:'重大傷病',c:'#b5ae00',art:'ra',ev:'命運卡・重大傷病',t:'手指關節又腫又痛',s:'早上起床手指僵硬到握不住杯子，診斷是類風濕性關節炎，需要長期治療控制。',
+  qs:[
+   {v:[1000,15000,30000],u:'元／月',q:'你希望用哪種方式治療？',say:'醫生說有傳統藥物，也有效果更好的生物製劑……',o:[{l:'健保給付的藥物',s:'每月自付示意 1,000 元'},{l:'部分自費藥物',s:'每月示意 1.5 萬元'},{l:'自費生物製劑',s:'每月可能數萬元（示意 3 萬元）'}],
+    info:{t:'生物製劑要自費嗎？',k:'資料更新：2026/12',b:['過去要先用過傳統藥物、而且符合特定的發炎指標和疾病活動度，<b>才能申請健保給付生物製劑</b>，有些人即使很不舒服也達不到門檻。','健保 2026 年 12 月起放寬生物相似藥的給付條件，但若選擇自費，<b>每月可能要負擔數萬元</b>。','類風濕性關節炎若沒有好好控制，可能讓關節逐漸變形，影響工作與生活。'],src:[S.ra]}},
+   {v:[3,5,10],u:'年',q:'你想準備幾年的治療費？',say:'這是要長期控制的病……',o:[{l:'3 年',s:'先撐過最辛苦的時期'},{l:'5 年',s:'中期準備'},{l:'10 年',s:'長期準備'}],
+    info:{t:'慢性病要用「年」來準備',k:'小知識',b:['類風濕性關節炎屬於需要長期治療與追蹤的疾病，費用會<b>一年一年累積</b>。'],src:[S.ra]}},
+   {v:[0,.3,.5],u:'% 收入減少',sc:.01,q:'關節痛會影響你的工作嗎？',say:'手常常痛，工作效率好像變差了……',o:[{l:'照常工作',s:'收入不受影響'},{l:'減少工時',s:'收入少三成'},{l:'改做兼職',s:'收入少一半'}],
+    info:{t:'工作也會受影響',k:'小知識',b:['關節發炎沒控制好，可能影響工作與家庭生活。本遊戲用「月收入 × 減少比例」計算每月收入缺口。'],src:[S.ra]}}
+  ],
+  items:(a,p,l)=>{const y=a[1]||0,r=Math.min(1,a[2]||0);return [['治療費用',`${l[0]}：每月 ${n(a[0]||0)} 元 × 12 × ${y} 年`,(a[0]||0)*12*y],['收入減少',`月收入 ${n(p.inc)} 元 × ${Math.round(r*100)}% × 12 × ${y} 年`,Math.round(p.inc*r*12*y)]]},
+  react:['治療方式選好了','準備年數算進去了','收入的影響也算好了']},
+ inj:{n:'意外受傷',c:'#9aa5ac',art:'inj',ev:'命運卡・意外',t:'在家整理時不小心摔倒……',s:'站在椅子上整理櫃子時沒站穩摔下來，手腕骨折，醫生說要開刀打鋼板固定。',
+  qs:[
+   {v:[0,50000,100000],u:'萬元',sc:10000,q:'你想用哪一種鋼板？',say:'醫生說有健保的，也有自費的……',o:[{l:'健保給付的鋼板',s:'不另外付費'},{l:'自費鈦合金鎖定鋼板',s:'示意 5 萬元'},{l:'複雜型鎖定鋼板',s:'粉碎性骨折用（示意 10 萬元）'}],
+    info:{t:'健保鋼板夠用嗎？',k:'資料更新：2024',b:['骨科醫師表示，健保鋼板對<b>單純的骨折</b>已有不錯的穩定性。','遇到<b>關節面或粉碎性骨折</b>，醫師才常建議自費的鈦合金鎖定鋼板。','遊戲金額為示意值，實際依部位與醫院而定。'],src:[S.bone]}},
+   {v:[14,30,90],u:'天',q:'受傷後要休養多久？',say:'手打上鋼板，好多事都做不了……',o:[{l:'2 週',s:'盡快回到工作'},{l:'1 個月',s:'中等時間'},{l:'3 個月',s:'完整休養'}],
+    info:{t:'休養期間的收入',k:'小知識',b:['本遊戲用「月收入 ÷ 30 × 休養天數」計算收入損失。'],src:[]}},
+   {v:[0,2000,8000],u:'元／月',q:'復健的費用，每月想準備多少？',say:'醫生說要復健，手才會恢復……',o:[{l:'不另外準備',s:'0 元'},{l:'健保復健',s:'每月雜支示意 2,000 元'},{l:'自費物理治療',s:'每月示意 8,000 元'}],
+    info:{t:'復健也能理賠嗎？',k:'小知識',b:['保險實務上，術後由醫師判斷需要復健、並寫在診斷證明書，<b>在醫院復健科進行</b>，理賠機會較高。','自行到院外診所或整復推拿，理賠較困難。','本遊戲用「每月金額 × 休養月數」計算。'],src:[S.ch]}}
+  ],
+  items:(a,p,l)=>{const d=a[1]||0;return [['鋼板自費',l[0],a[0]||0],['休養期間收入損失',`月收入 ${n(p.inc)} 元 ÷ 30 × ${d} 天`,Math.round(p.inc/30*d)],['復健費用',`${l[2]}：每月 ${n(a[2]||0)} 元 × ${Math.round(d/30*10)/10} 個月`,Math.round((a[2]||0)*d/30)]]},
+  react:['骨材費用加進存錢筒','休養期間的收入算進去了','復健費用也準備好了']},
+ dis:{n:'意外失能',c:'#7d878d',art:'dis',ev:'命運卡・意外',t:'假日登山，一個失足……',s:'跌落山坡造成脊椎永久性損傷，下半身癱瘓，往後要坐輪椅生活。',
+  qs:[
+   {v:[.3,.5,1],u:'% 收入減少',sc:.01,q:'你還能回到工作崗位嗎？',say:'我還能做原本的工作嗎……',o:[{l:'換成坐著的工作',s:'收入少三成'},{l:'只能做兼職',s:'收入少一半'},{l:'沒辦法工作',s:'完全沒有收入'}],
+    info:{t:'收入要算多久？',k:'小知識',b:['失能常常是<b>永久的</b>，影響的是未來很多年的收入。','本遊戲會<b>自動算到 65 歲</b>（至少算 10 年）。'],src:[]}},
+   {v:[15000,30000,45000],u:'元／月',q:'生活需要人協助，每月照顧費想準備多少？',say:'怎麼辦……這看來不是休息幾個月就能恢復的。',o:[{l:'家人照顧＋居家服務',s:'示意每月 1.5 萬元'},{l:'請外籍看護',s:'每月約 3 萬元'},{l:'住照顧機構',s:'示意每月 4.5 萬元'}],
+    info:{t:'照顧費用參考',k:'資料更新：2026',b:['依媒體整理，<b>外籍看護月薪約 3 萬元</b>，入住機構費用更高。','照顧費一樣<b>自動算到 65 歲</b>（至少算 10 年）。'],src:[S.udnCost]}},
+   {v:[100000,300000,600000],u:'萬元',sc:10000,q:'輔具和居家改裝，想準備多少？',say:'家裡的樓梯、浴室……都要重新調整。',o:[{l:'10 萬',s:'基本輔具'},{l:'30 萬',s:'輔具＋浴室改裝'},{l:'60 萬',s:'電動輪椅＋無障礙改裝'}],
+    info:{t:'輔具與改裝',k:'示意值・待確認',b:['輪椅、扶手、浴室止滑與無障礙改裝等，政府有部分補助，但通常不夠全額。','遊戲金額為示意值。'],src:[]}}
+  ],
+  items:(a,p,l)=>{const y=yrs65(p),r=Math.min(1,a[0]||0);return [['收入減少',`月收入 ${n(p.inc)} 元 × ${Math.round(r*100)}% × 12 × ${y} 年`,Math.round(p.inc*r*12*y)],['照顧費用',`${l[1]}：每月 ${n(a[1]||0)} 元 × 12 × ${y} 年`,(a[1]||0)*12*y],['輔具與居家改裝',l[2],a[2]||0]]},
+  react:['收入的影響算好了','照顧費用加進存錢筒','輔具和改裝也準備好了']},
+ ltc:{n:'長期照顧',c:'#5f6a70',art:'ltc',ev:'命運卡・長照',t:'需要有人長期照顧',s:'一場中風之後，生活起居需要別人協助，而且可能是很多年。',
+  qs:[
+   {v:[15000,30000,45000],u:'元／月',q:'你希望用哪種方式被照顧？',say:'我不想拖累家人……我希望怎麼被照顧？',o:[{l:'家人照顧＋日照中心',s:'示意每月 1.5 萬元'},{l:'請外籍看護',s:'每月約 3 萬元'},{l:'住長照機構',s:'示意每月 4.5 萬元'}],
+    info:{t:'長照費用參考',k:'資料更新：2026',b:['依媒體整理，<b>外籍看護月薪約 3 萬元</b>，七年下來超過 200 萬元，入住機構費用更高。','政府長照 3.0 有補助，例如聘外籍看護的家庭，經評估後每月可有約 3,006–10,854 元的社區照顧補助額度（一般戶需自付 16%），但通常無法完全打平。','家人照顧、機構費用為示意值，各地差異大。'],src:[S.udnCost,S.ltc3]}},
+   {v:[3,7,10],u:'年',q:'你想準備幾年的照顧費？',say:'不知道要照顧多久……我想準備？',o:[{l:'3 年',s:'短期'},{l:'7 年',s:'接近平均'},{l:'10 年',s:'保守準備'}],
+    info:{t:'為什麼是 7 年？',k:'資料更新：2026',b:['依主計處資料，國人平均壽命約 80.77 歲，其中<b>不健康餘命約 7.78 年</b>，也就是人生最後幾年，平均有 7 年多需要不同程度的照顧。'],src:[S.cw]}},
+   {v:[0,5000,10000],u:'元／月',q:'每月還想多準備多少？',say:'尿布、復健、輔具……每月還要多少？',o:[{l:'不另外準備',s:'0 元'},{l:'每月 5 千',s:'耗材、交通'},{l:'每月 1 萬',s:'加上復健、輔具'}],
+    info:{t:'長照的隱形開銷',k:'小知識',b:['除了照顧人力，還有尿布、營養品、復健、輔具（輪椅、電動床）、居家無障礙改裝等支出。','本遊戲用「每月金額 × 12 × 照顧年數」計算。'],src:[]}}
+  ],
+  items:(a,p,l)=>{const y=a[1]||0;return [['照顧費用',`${l[0]}：每月 ${n(a[0]||0)} 元 × 12 × ${y} 年`,(a[0]||0)*12*y],['生活額外開銷',`${l[2]}：每月 ${n(a[2]||0)} 元 × 12 × ${y} 年`,(a[2]||0)*12*y]]},
+  react:['叮！照顧方式選好了','照顧年數算進去了','生活開銷也準備好了']},
+ death:{n:'身故',c:'#3a3e42',art:'death',ev:'命運卡・家人的未來',t:'如果有一天我不在了',s:'這張卡不是為了嚇你，而是想問：你希望留給家人什麼？',
+  qs:[
+   {v:[3,5,10],u:'年',q:'你希望家人的生活費，能撐幾年？',say:'我希望家人不用馬上為錢煩惱……',o:[{l:'3 年',s:'過渡期'},{l:'5 年',s:'穩定下來'},{l:'10 年',s:'長期安心'}],
+    info:{t:'生活費怎麼算？',k:'小知識',b:['本遊戲用你填的<b>每月家庭支出 × 12 × 年數</b>計算。','可以想想：家人需要多久時間，才能調整好生活與收入？'],src:[]}},
+   {v:[1,.5,0],u:'% 的房貸',sc:.01,q:'房貸要怎麼處理？',say:'房子是家人的依靠……',o:[{l:'全部還清',s:'家人不用再繳'},{l:'還一半',s:'減輕負擔'},{l:'不用處理',s:'家人自己繳'}],when:p=>p.mort>0,
+    info:{t:'房貸為什麼重要？',k:'小知識',b:['房貸通常是家庭<b>最大的一筆負債</b>，收入來源中斷時，最容易造成家人壓力。','本遊戲用你填的房貸餘額計算。'],src:[]}},
+   {v:[0,500000,1000000],u:'萬元（每位）',sc:10000,q:'每個孩子想準備多少教育金？',say:'孩子的學費……我想幫他們準備',o:[{l:'不另外準備',s:'0 元'},{l:'每人 50 萬',s:'基本學費'},{l:'每人 100 萬',s:'含大學、補習'}],when:p=>p.kids>0,
+    info:{t:'教育金參考',k:'小知識',b:['教育金依孩子年齡、公私立學校差異很大。','遊戲金額為示意值，正式版會補上最新的學費參考資料。'],src:[]}},
+   {v:[0,1200000,2400000],u:'萬元',sc:10000,q:'你想留給爸媽多少孝養金？',say:'爸媽養我長大，我也想照顧他們……',o:[{l:'不另外準備',s:'0 元'},{l:'每月 1 萬，準備 10 年',s:'共 120 萬元'},{l:'每月 2 萬，準備 10 年',s:'共 240 萬元'}],when:p=>p.age<65,
+    info:{t:'孝養金怎麼想？',k:'小知識',b:['很多人每個月都會給爸媽生活費，如果自己發生意外，這筆錢就會中斷。','可以想想：目前每月給爸媽多少？希望照顧他們幾年？','遊戲金額為示意值，可以選「我想自己填」輸入總金額。'],src:[]}}
+  ],
+  items:(a,p,l)=>{const y=a[0]||0,r=[['家人生活費',`每月支出 ${n(p.exp)} 元 × 12 × ${y} 年`,p.exp*12*y]];
+   if(p.mort>0)r.push(['房貸',`房貸餘額 ${n(p.mort)} 元 × ${Math.round(Math.min(1,a[1]||0)*100)}%`,Math.round(p.mort*Math.min(1,a[1]||0))]);
+   if(p.kids>0)r.push(['子女教育金',`${p.kids} 位 × 每位 ${n(a[2]||0)} 元`,p.kids*(a[2]||0)]);
+   if(p.age<65)r.push(['父母孝養金',l[3],a[3]||0]);return r},
+  react:['家人的生活費準備好了','房貸問題處理了','孩子的未來也安心了','爸媽的生活也照顧到了']},
+ retire:{n:'退休生活',c:'#8f9aa1',art:'retire',ev:'命運卡・退休',t:'終於退休了！',s:'不用再上班的日子，你想過什麼樣的生活？錢夠用多久呢？',
+  qs:[
+   {v:[30000,50000,80000],u:'元／月',q:'退休後，每個月想要多少生活費？',say:'退休後，我想要……',o:[{l:'3 萬',s:'基本生活'},{l:'5 萬',s:'舒適生活'},{l:'8 萬',s:'旅遊、享受生活'}],
+    info:{t:'大家想要多少退休金？',k:'資料更新：2026',b:['2026 年台灣人壽與政大的調查，未退休族<b>期望每月退休金約 4.2 萬元</b>，比前一年多了約 2 千元。','也有退休規劃師以每月 5 萬元、過 30 年來試算，約需準備 1,800 萬元。'],src:[S.ret2,S.ret3]}},
+   {v:[20,25,30],u:'年',q:'退休生活，你想準備多久？',say:'現在大家都很長壽，我想準備……',o:[{l:'20 年',s:'約到 85 歲'},{l:'25 年',s:'約到 90 歲'},{l:'30 年',s:'約到 95 歲'}],
+    info:{t:'要準備多久才夠？',k:'資料更新：2026',b:['國人平均壽命約 80.77 歲，這只是<b>平均值</b>，很多人會活得更久。','如果 65 歲退休，退休生活可能有 20～30 年，錢要撐得比想像中更久。'],src:[S.cw]}},
+   {v:[15000,25000,35000],u:'元／月',calc:true,q:'勞保加勞退，你預估每月可以領多少？',say:'政府和公司的退休金，我大概可以領……',o:[{l:'1.5 萬',s:'年資較短'},{l:'2.5 萬',s:'一般勞工平均'},{l:'3.5 萬',s:'年資長、薪水較高'}],
+    info:{t:'勞保勞退大概領多少？',k:'資料更新：2026',b:['勞保老年年金<b>平均每月約 1.9 萬元</b>，加上按月領的勞退平均約 6 千元，多數勞工退休後每月約 2.5 萬元。','想算得更準，可以按上方的「幫我試算」。'],src:[S.ret1]}},
+   {v:[0,1000000,3000000],u:'萬元',sc:10000,q:'目前已經為退休準備了多少？',say:'我現在存了多少退休金呢……',o:[{l:'我還沒準備',s:'0 元'},{l:'100 萬',s:'存款、投資或保單'},{l:'300 萬',s:'存款、投資或保單'}],dk:{l:'我不清楚',s:'先當作還沒準備，之後和顧問一起盤點',v:0},
+    info:{t:'已經準備的退休金',k:'小知識',b:['可以算進來的包括：專門為退休存的存款、投資、年金或儲蓄型保單。','不確定也沒關係，選「我不清楚」，之後和顧問一起盤點。'],src:[]}}
+  ],
+  items:(a,p,l)=>{const g=Math.max(0,(a[0]||0)-(a[2]||0)),y=a[1]||0,need=g*12*y,have=a[3]||0;return [['退休生活費缺口',`（每月 ${n(a[0]||0)} − 勞保勞退 ${n(a[2]||0)}）元 × 12 × ${y} 年`,need],['已經準備的退休金',l[3]||'—',-Math.min(have,need)]]},
+  react:['退休生活的樣子想好了','準備年數算進去了','勞保勞退扣掉了','已經準備的也算進去了']}
+};
+const SK='#ffe1b8',DK='#3a3e42',GY='#5f6a70',LG='#dfe5e8',YL='#eee806';
+const P=(x,y,s,hair,shirt,o)=>{o=o||{};const r=7*s;return `<g>`+
+ `<path d="M${x-r*1.25} ${y+r*3.6}q0-${r*2.4} ${r*1.25}-${r*2.4}h0q${r*1.25} 0 ${r*1.25} ${r*2.4}z" fill="${shirt}"/>`+
+ `<circle cx="${x}" cy="${y}" r="${r}" fill="${SK}"/>`+
+ (o.bald?'':`<path d="M${x-r} ${y-1*s}q0-${r} ${r}-${r}t${r} ${r}q-${r*.5}-${r*.45}-${r}-${r*.4}t-${r} ${r*.4}z" fill="${hair}"/>`)+
+ (o.long?`<path d="M${x-r} ${y-1*s}q-${r*.35} ${r*1.2} ${r*.1} ${r*1.6}M${x+r} ${y-1*s}q${r*.35} ${r*1.2} -${r*.1} ${r*1.6}" stroke="${hair}" stroke-width="${2.4*s}" fill="none" stroke-linecap="round"/>`:'')+
+ `<circle cx="${x-r*.35}" cy="${y+r*.1}" r="${.9*s}" fill="${DK}"/><circle cx="${x+r*.35}" cy="${y+r*.1}" r="${.9*s}" fill="${DK}"/>`+
+ `<path d="M${x-r*.3} ${y+r*.45}q${r*.3} ${r*.3} ${r*.6} 0" stroke="${DK}" stroke-width="${.9*s}" fill="none" stroke-linecap="round"/></g>`};
+const HOUSE=(x,y,w,c)=>`<path d="M${x} ${y+w*.45}L${x+w/2} ${y}L${x+w} ${y+w*.45}z" fill="${c||GY}"/><rect x="${x+w*.12}" y="${y+w*.42}" width="${w*.76}" height="${w*.55}" fill="#fff" stroke="${c||GY}" stroke-width="1.5"/><rect x="${x+w*.42}" y="${y+w*.65}" width="${w*.16}" height="${w*.32}" fill="${YL}"/>`;
+function whoArt(id){const bg=`<circle cx="30" cy="30" r="29" fill="${LG}"/>`;let g='';
+ if(id==='fresh')g=`<rect x="34" y="34" width="9" height="12" rx="2" fill="${GY}"/>`+P(28,24,1.25,'#3b2a20','#fff')+`<path d="M24 33l4 8 4-8" stroke="${YL}" stroke-width="2" fill="none"/><rect x="25.5" y="40" width="5" height="6" rx="1" fill="${YL}"/>`;
+ else if(id==='single')g=P(30,22,1.2,'#222',GY)+`<rect x="17" y="42" width="26" height="4" rx="1" fill="${DK}"/><rect x="20" y="33" width="20" height="10" rx="1.5" fill="#cfd6da" stroke="${DK}" stroke-width="1.2"/><circle cx="30" cy="38" r="1.5" fill="${YL}"/>`;
+ else if(id==='dink')g=P(21,26,1.05,'#6b3b1f','#8f9aa1',{long:1})+P(39,26,1.05,'#222',GY)+`<path d="M30 12c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" fill="${YL}" stroke="${DK}" stroke-width=".8"/>`;
+ else if(id==='family')g=HOUSE(6,6,26)+P(38,22,1.05,'#1f1f1f',GY)+P(22,37,.65,'#1f1f1f',YL)+P(50,38,.6,'#4a2a1a','#8f9aa1',{long:1});
+ else if(id==='solo')g=HOUSE(32,8,22)+P(22,22,1.05,'#4a2a1a','#8f9aa1',{long:1})+P(36,38,.65,'#222',YL)+`<path d="M28 36q3 0 5 1" stroke="${SK}" stroke-width="2.4" stroke-linecap="round"/>`;
+ else if(id==='self')g=`<path d="M8 10h44l-3 9H11z" fill="${YL}" stroke="${DK}" stroke-width="1"/><path d="M15 10l-2 9M23 10l-1 9M31 10v9M38 10l1 9M45 10l2 9" stroke="${DK}" stroke-width=".8"/>`+P(30,30,1.05,'#2d2d2d',GY)+`<rect x="14" y="47" width="32" height="5" fill="${DK}"/>`;
+ else if(id==='pre')g=P(27,26,1.2,'#9a9a9a',GY)+`<circle cx="46" cy="16" r="8" fill="#fff" stroke="${DK}" stroke-width="1.5"/><path d="M46 11v5l3 2" stroke="${DK}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+ else g=`<circle cx="47" cy="14" r="6" fill="${YL}"/>`+P(26,26,1.15,'#d0d0d0','#8f9aa1',{long:1})+`<path d="M40 30v22M40 30q-1-4 4-3" stroke="${DK}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+ return `<svg viewBox="0 0 60 60" aria-hidden="true">${bg}<clipPath id="c${id}"><circle cx="30" cy="30" r="29"/></clipPath><g clip-path="url(#c${id})">${g}</g></svg>`}
+function lvArt(id){let g='';
+ if(id==='hosp')g=`<rect x="20" y="52" width="78" height="10" rx="3" fill="${GY}"/><rect x="20" y="40" width="78" height="14" rx="4" fill="#fff" stroke="${GY}" stroke-width="2"/><rect x="24" y="34" width="20" height="10" rx="4" fill="${LG}"/>`+P(36,30,.9,'#333',YL)+`<path d="M22 62v10M96 62v10" stroke="${GY}" stroke-width="3"/><path d="M108 12v60M102 12h12" stroke="${DK}" stroke-width="2"/><rect x="102" y="16" width="10" height="14" rx="3" fill="${YL}" stroke="${DK}" stroke-width="1.2"/>`;
+ else if(id==='surg')g=`<ellipse cx="64" cy="22" rx="34" ry="12" fill="${LG}" stroke="${GY}" stroke-width="2"/>${[44,56,68,80].map(x=>`<circle cx="${x}" cy="22" r="4" fill="${YL}"/>`).join('')}<path d="M64 10V0" stroke="${GY}" stroke-width="3"/><path d="M40 40l20 30 28-30" fill="${YL}" opacity=".35"/><rect x="34" y="62" width="60" height="10" rx="3" fill="#fff" stroke="${GY}" stroke-width="2"/>`;
+ else if(id==='cancer')g=`<rect x="38" y="8" width="52" height="66" rx="5" fill="#fff" stroke="${GY}" stroke-width="2"/><rect x="52" y="4" width="24" height="9" rx="3" fill="${GY}"/>${[26,36,46].map(y=>`<rect x="46" y="${y}" width="36" height="4" rx="2" fill="${LG}"/>`).join('')}<path d="M64 50c-5 6-9 12-4 20M64 50c5 6 9 12 4 20M64 50c-3-3-3-8 0-10 3 2 3 7 0 10z" stroke="${YL}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+ else if(id==='ra')g=`<path d="M40 76V44q0-6 6-6h0q6 0 6 6v-20q0-6 6-6t6 6v-4q0-6 6-6t6 6v6q0-6 6-6t6 6v40q0 14-14 14H52q-12 0-12-14z" fill="${SK}" stroke="${GY}" stroke-width="2"/>${[[58,40],[70,32],[82,38],[46,54],[58,58],[70,54],[82,56]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.5" fill="${YL}" stroke="${DK}" stroke-width="1"/>`).join('')}`;
+ else if(id==='inj')g=HOUSE(6,24,40,'#8f9aa1')+`<rect x="62" y="34" width="22" height="4" rx="1" fill="${GY}"/><path d="M65 38v30M81 38v30" stroke="${GY}" stroke-width="3"/>`+P(98,34,1,'#333',GY)+`<rect x="104" y="50" width="12" height="7" rx="3" fill="#fff" stroke="${DK}" stroke-width="1.2" transform="rotate(-25 110 53)"/><path d="M50 18l6 4M54 12l2 7M60 16l-4 4" stroke="${YL}" stroke-width="2.5" stroke-linecap="round"/>`;
+ else if(id==='dis')g=`<path d="M0 76L30 30l16 20 22-36 30 44 12-12 18 30z" fill="${LG}" stroke="${GY}" stroke-width="2"/><path d="M60 14l8 0-4 6z" fill="${YL}"/><circle cx="90" cy="66" r="9" fill="none" stroke="${DK}" stroke-width="2.5"/><path d="M84 46v14h14l4 10" stroke="${DK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`+P(88,40,.8,'#333',YL);
+ else if(id==='ltc')g=`<circle cx="48" cy="64" r="11" fill="none" stroke="${DK}" stroke-width="3"/><path d="M40 36v20h18l6 12" stroke="${DK}" stroke-width="3" fill="none" stroke-linecap="round"/>`+P(46,28,1,'#bbb','#8f9aa1')+P(84,20,1.15,'#3a2418',YL,{long:1})+`<path d="M74 46q-8 0-14-6" stroke="${SK}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+ else if(id==='death')g=`<path d="M64 6q-34 0-38 26h76q-4-26-38-26z" fill="${YL}" stroke="${DK}" stroke-width="1.5"/><path d="M64 32v14" stroke="${DK}" stroke-width="2"/>`+HOUSE(40,38,48)+P(28,52,.75,'#333',GY)+P(100,54,.6,'#333','#8f9aa1',{long:1});
+ else g=`<circle cx="100" cy="18" r="10" fill="${YL}"/><path d="M6 70q60-14 116 0v8H6z" fill="${LG}"/><path d="M40 60l14-22h24M46 50h30l6 18M58 50l-8 18" stroke="${DK}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M30 28q12-10 24 0M42 28v36" stroke="${GY}" stroke-width="2.5" fill="none"/><path d="M28 28q14-14 28 0z" fill="${YL}" stroke="${DK}" stroke-width="1"/>`+P(66,30,.9,'#d0d0d0',GY);
+ return `<svg class="lvart" viewBox="0 0 128 80" aria-hidden="true">${g}</svg>`}
+function roomArt(k){const beds=k==='room3'?3:k==='room2'?2:1,w=beds===1?30:beds===2?24:18;let g='';for(let i=0;i<beds;i++){const x=6+i*(w+4);g+=`<rect x="${x}" y="22" width="${w}" height="14" rx="3" fill="#fff" stroke="${GY}" stroke-width="1.5"/><rect x="${x+2}" y="18" width="${w*.4}" height="7" rx="2" fill="${LG}"/>`}
+ if(beds===1)g+=`<rect x="44" y="26" width="18" height="10" rx="3" fill="${YL}"/><rect x="46" y="8" width="14" height="10" fill="#cfe3f0" stroke="${GY}" stroke-width="1"/>`;
+ return `<svg class="room" viewBox="0 0 68 40" aria-hidden="true"><rect width="68" height="40" rx="6" fill="${LG}"/>${g}</svg>`}
+
+let st={step:'start',who:null,name:'',p:null,pick:[],cur:0,q:0,ans:{},open:0};
+const app=document.getElementById('app'),pigv=document.getElementById('pigv'),pig=document.getElementById('pig');
+const fmt=v=>{v=Math.round(v);if(v>=10000){const w=v/10000;return (w>=100?Math.round(w).toLocaleString():(Math.round(w*10)/10).toLocaleString())+' 萬'}return v.toLocaleString()+' 元'};
+const live=(L,q)=>!q.when||q.when(st.p);
+const val=(q,x)=>x==null||x.k==null?undefined:x.k==='c'?(x.n==null||x.n===''?undefined:+x.n*(q.sc||1)):x.k==='u'?(q.dk?q.dk.v:q.v[1]):q.v[x.k];
+const lab=(q,x)=>x==null||x.k==null?'':x.k==='c'?'自己填':x.k==='u'?(q.dk?q.dk.l:q.o[1].l+'（一般常見值）'):q.o[x.k].l;
+const items=id=>{const L=LV[id],A=st.ans[id]||[];return L.items(L.qs.map((q,i)=>live(L,q)?val(q,A[i]):undefined),st.p,L.qs.map((q,i)=>lab(q,A[i])))};
+const amt=id=>items(id).reduce((t,r)=>t+r[2],0);
+const sum=()=>st.pick.reduce((t,id)=>t+amt(id),0);
+const unsure=()=>st.pick.reduce((t,id)=>t+(st.ans[id]||[]).filter((x,i)=>x&&x.k==='u'&&live(LV[id],LV[id].qs[i])).length,0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let shown=0,raf;
+function bump(){const to=st.p?sum():0;cancelAnimationFrame(raf);const from=shown,t0=performance.now();
+ const go=t=>{const k=Math.min(1,(t-t0)/700);shown=from+(to-from)*(1-(1-k)**3);pigv.textContent=fmt(shown);if(k<1)raf=requestAnimationFrame(go)};
+ if(Math.round(to)!==Math.round(from)){pig.classList.remove('pop');void pig.offsetWidth;pig.classList.add('pop')}raf=requestAnimationFrame(go)}
+function face(hair){return `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#ffe1b8"/><path d="M6 26c2-16 14-22 24-22s22 6 24 22c-6-6-14-9-24-9S12 20 6 26z" fill="${hair}"/><circle cx="21" cy="33" r="3" fill="#2a2a2a"/><circle cx="39" cy="33" r="3" fill="#2a2a2a"/><circle cx="15" cy="41" r="4" fill="#f7a8a0" opacity=".6"/><circle cx="45" cy="41" r="4" fill="#f7a8a0" opacity=".6"/><path d="M23 44q7 6 14 0" stroke="#2a2a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`}
+function advFace(){return `<img src="advisor.jpg" alt="顧問巧巧" width="58" height="58">`}
+function oldAdvFace(){return `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#cdeee8"/><path d="M8 40C6 18 16 6 30 6s24 12 22 34c-3-10-6-18-10-21-6 4-14 6-24 6-4 4-8 9-10 15z" fill="#3a2418"/><ellipse cx="30" cy="34" rx="16" ry="17" fill="#ffe1b8"/><path d="M14 30c4-8 12-11 18-12 6 2 11 6 14 12-6-5-12-6-16-5-6 0-11 2-16 5z" fill="#3a2418"/><circle cx="24" cy="35" r="2.6" fill="#2a2a2a"/><circle cx="36" cy="35" r="2.6" fill="#2a2a2a"/><circle cx="19" cy="41" r="3" fill="#f7a8a0" opacity=".6"/><circle cx="41" cy="41" r="3" fill="#f7a8a0" opacity=".6"/><path d="M25 44q5 4 10 0" stroke="#2a2a2a" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="22" y="52" width="16" height="6" rx="2" fill="#2a9d8f"/></svg>`}
+const adv=(t)=>`<div class="talk adv">${advFace()}<div class="bub"><span class="who-n">顧問${ADV}</span>${t}</div></div>`;
+const me=(W,t)=>`<div class="talk">${whoArt(W.id)}<div class="bub"><span class="who-n" id="meN">${esc(st.name||'你')}</span>${t}</div></div>`;
+const save=()=>{window.claude?.hot?.snapshot?.(()=>st)};
+const qsOf=id=>LV[id].qs.filter(q=>live(LV[id],q));
+
+function render(){
+ const W=st.who&&WHO.find(w=>w.id===st.who);
+ if(st.step==='start'){app.innerHTML=`<div class="hero"><div class="deck"><div class="mini">?</div><div class="mini">?</div><div class="mini">?</div></div><h1 class="ttl">風險來了，錢夠嗎？</h1><div class="talk adv" style="margin-top:14px"><img src="advisor.jpg" alt="顧問巧巧" width="58" height="58"><div class="bub" style="color:var(--ink)"><span class="who-n">顧問巧巧</span>我會陪你一起玩，算出屬於你的安心金額！</div></div><p>選一個角色、翻開命運卡，在每個情境做出你的選擇。長了翅膀的存錢筒會告訴你：風險來的時候，有多少錢會飛走。</p><button class="big" data-go="who">開始遊戲</button><p class="note onbg">約 5 分鐘・答案只存在你的裝置上</p></div>`}
+ else if(st.step==='who'){app.innerHTML=`<div class="panel"><h2>第一步：你是哪一種人？</h2><p class="sub">點一下最像你現在生活的角色，就會進入下一步</p><div class="grid">${WHO.map(w=>`<button class="who ${st.who===w.id?'on':''}" data-who="${w.id}">${whoArt(w.id)}<b>${w.n}</b><small>${w.d}</small></button>`).join('')}</div></div>`}
+ else if(st.step==='info'){app.innerHTML=`<div class="panel">${me(W,`我是<span id="meN2">${esc(st.name||'＿＿＿')}</span>，我的保險到底夠不夠呢？`)}
+  <div class="f name"><label for="f_name">你的名字</label><input id="f_name" type="text" maxlength="12" autocomplete="off" placeholder="輸入你的名字或暱稱" value="${esc(st.name)}" data-name></div>
+  <hr class="divider">${adv('我是你的顧問巧巧！先告訴我一些基本資料，數字我先幫你填了一般值，可以改成你自己的。')}
+  ${[['age','年齡','歲',''],['inc','每月收入','元','用來計算生病時的收入損失'],['exp','每月家庭支出','元','房貸以外的生活開銷'],['mort','房貸餘額','元','沒有就填 0'],['kids','子女人數','位','']].map(([k,l,u,h])=>`<div class="f"><label for="f_${k}">${l}（${u}）</label><input id="f_${k}" type="number" inputmode="numeric" min="0" value="${st.p[k]}" data-k="${k}">${h?`<small>${h}</small>`:''}</div>`).join('')}
+  <button class="big" data-go="pick">下一步：選關卡</button><button class="ghost" data-go="who">← 上一步：換角色</button></div>`}
+ else if(st.step==='pick'){const icS=id=>`background:${LV[id].c}${['hosp','surg','cancer','ra'].includes(id)?';color:#2e3134;text-shadow:none':''}`;
+  const chips=st.pick.length?`<div class="chips">${st.pick.map(id=>`<button class="chip" data-pk="${id}">${LV[id].n}<i>×</i></button>`).join('')}</div>`:'<p class="note" style="margin:0 0 4px">還沒有選擇，點下面的分類開始挑選</p>';
+  if(st.catOpen==null){app.innerHTML=`<div class="panel"><h2>你最擔心哪些風險？</h2><p class="sub">先點一個分類，再挑選細項。<b>最多選 3 項</b>，已選 ${st.pick.length} / 3</p>${adv(`我先幫你勾了「${W.n}」最常擔心的項目，你可以自己增減喔！`)}
+  ${chips}
+  <div class="cgrid">${CAT.map((c,ci)=>{const k=c.lv.filter(id=>st.pick.includes(id)).length;return `<button class="ctile ${k?'on':''}" data-catopen="${ci}" style="--cc:${c.c}">${lvArt(LV[c.lv[0]].art)}<b>${c.t}</b><small>${c.s}</small><span class="cnt">${k?`已選 ${k} 項`:`${c.lv.length} 個項目`}</span></button>`}).join('')}</div>
+  <button class="big" data-go="play" ${st.pick.length?'':'disabled'}>開始翻卡（${st.pick.length} 關）</button><button class="ghost" data-go="info">← 上一步：修改資料</button></div>`}
+  else{const c=CAT[st.catOpen];app.innerHTML=`<div class="panel"><button class="ghost" style="margin:-10px 0 6px" data-catopen="-1">← 回到五大風險</button>
+  <div class="cath" style="--cc:${c.c}"><div><b>${c.t}</b><span>${c.s}</span><small>${c.d}</small></div><button class="cati" data-cat="${st.catOpen}">說明</button></div>
+  <p class="sub" style="margin:4px 0 12px">已選 ${st.pick.length} / 3</p>
+  ${c.lv.map(id=>{const l=LV[id];return `<button class="lv ${st.pick.includes(id)?'on':''}" data-pk="${id}"><i class="ic" style="${icS(id)}">${l.n[0]}</i><span><b>${l.n}</b>${W.rec.includes(id)?'<span class="tag">推薦</span>':''}<small>${l.t}</small></span><i class="ck">${st.pick.includes(id)?'✓':''}</i></button>`}).join('')}
+  <button class="big" data-catopen="-1">選好了，回到五大風險</button></div>`}}
+ else if(st.step==='play'){const id=st.pick[st.cur],L=LV[id],qs=qsOf(id);
+  if(st.open<2){app.innerHTML=`<p class="sub onbg" style="text-align:center;margin:4px 0 8px">第 ${st.cur+1} / ${st.pick.length} 關・${L.n}</p><div class="stage"><div class="flip ${st.open?'open still':''}" id="flip" ${st.open?'':'data-flip'}><div class="face back"><b>點一下翻開命運卡</b></div><div class="face front"><div>${lvArt(L.art)}<div class="ev">${L.ev}</div><h2>${L.t}</h2><p>${L.s}</p></div></div></div></div>
+   ${st.open?'<button class="big" data-enter>我準備好了，開始選擇</button>':'<button class="big" data-flip>翻開！</button>'}<button class="ghost onbg" data-back>← 上一步</button>`}
+  else{const q=qs[st.q],qi=L.qs.indexOf(q),a=(st.ans[id]||[])[qi],ok=a&&(a.k!=='c'||(a.n!=null&&a.n!==''));
+   app.innerHTML=`<div class="panel"><div class="steps">${qs.map((_,i)=>`<i class="${i<=st.q?'on':''}"></i>`).join('')}</div>${me(W,q.say)}<div class="qn">${L.n}・第 ${st.q+1} 題</div><div class="q">${q.q}</div>
+   ${q.info?`<button class="tip" data-info="0"><i>?</i><span><small>不知道怎麼選？點這裡看說明</small>${q.info.t}</span><em>看說明 ›</em></button>`:''}
+   ${q.calc?`<button class="calcb" data-calc><b>幫我試算勞保＋勞退</b><small>輸入年資和薪資，算出每月大約可以領多少</small></button>`:''}
+   ${q.o.map((o,i)=>{const inner=`${o.img?roomArt(o.img):''}<span><b>${o.l}</b><small>${o.s}</small></span>`;return q.infos?`<div class="opt"><button class="pick ${o.img?'wimg':''} ${a&&a.k===i?'on':''}" data-a="${i}">${inner}</button><button class="info" data-info="${i}">說明</button></div>`:`<button class="pick ${o.img?'wimg':''} ${a&&a.k===i?'on':''}" data-a="${i}" style="margin-bottom:10px">${inner}</button>`}).join('')}
+   <div class="pick own ${a&&a.k==='c'?'on':''}"><button class="ownb" data-a="c"><b>我想自己填</b><small>依自己的想法輸入</small></button>${a&&a.k==='c'?`<div class="ownf"><input id="c_${id}_${qi}" type="number" inputmode="decimal" min="0" placeholder="輸入數字" value="${esc(a.n??'')}" data-c="${qi}"><span>${q.u}</span></div>`:''}</div>
+   <button class="pick dunno ${a&&a.k==='u'?'on':''}" data-a="u">${q.dk?`<b>${q.dk.l}</b><small>${q.dk.s}</small>`:`<b>我沒概念，幫我選一般常見的</b><small>先用中間值「${q.o[1].l}」，之後可以和顧問討論</small>`}</button>
+   <div class="react" id="react">${ok?'✓ '+(a.k==='u'?(q.dk?'沒關係，之後和顧問一起盤點':'先用一般常見值，結果頁會提醒你'):L.react[qi]):''}</div>
+   <button class="big" id="nx" data-next ${ok?'':'disabled'}>${st.q<qs.length-1?'下一題':st.cur<st.pick.length-1?'完成這關，翻下一張':'看我的安心金額'}</button><button class="ghost" data-back>← 上一步</button></div>`}}
+ else if(st.step==='result'){const todo=st.pick.filter(id=>!(st.ans[id]||[]).some(Boolean)).length,rows=st.pick.filter(id=>(st.ans[id]||[]).some(Boolean)).map(id=>({id,a:amt(id),it:items(id)})),mx=Math.max(1,...rows.map(r=>r.a)),u=unsure();
+  app.innerHTML=`<div class="panel">${me(W,todo?'先看看目前完成的部分……':'完成了！原來風險來的時候，會飛走這麼多錢……')}<div class="total"><small>${esc(st.name||'你')}的安心金額合計</small><b>${fmt(sum())}</b></div>
+  ${rows.map(r=>`<div class="lvbox"><div class="h"><span>${LV[r.id].n}</span><em>${fmt(r.a)}</em></div><div class="track"><i style="width:${r.a/mx*100}%;background:${LV[r.id].c}"></i></div>${r.it.map(([t,d,v])=>`<div class="item"><div>${t}<small>${esc(d)}</small></div><b>${v<0?'－'+n(-v):n(Math.abs(v))} 元</b></div>`).join('')}</div>`).join('')}
+  ${u?`<div class="disc warn"><b>有 ${u} 題你選了「沒概念」或「不清楚」</b><br>這幾題可以和顧問巧巧一起討論，找出更適合你的金額。</div>`:''}
+  ${adv('下一步，我們可以一起對照你現在的保單，看看哪些風險已經準備好、哪些還需要補強。')}
+  <div class="disc">本遊戲金額為情境試算，部分費用為示意參考值，不構成投保建議。健保給付範圍與醫療費用以主管機關及醫院最新公告為準。資料整理日期：2026 年 12 月。</div>
+  ${todo?`<button class="big" data-resume>繼續還沒完成的 ${todo} 關</button>`:''}<button class="big" ${todo?'style="background:var(--tile);box-shadow:none;border:2px solid var(--line)"':''} data-go="pick">回去調整關卡</button><button class="ghost" data-reset>重新開始</button></div>`}
+ bump();save()}
+
+let lastCalc=0;
+function calcOpen(){const p=st.p,yr=Math.max(15,Math.min(40,65-Math.max(22,p.age-(p.age-23))));
+ const f=(id,l,v,h)=>`<div class="f"><label for="${id}">${l}</label><input id="${id}" type="number" inputmode="decimal" min="0" value="${v}" data-cl>${h?`<small>${h}</small>`:''}</div>`;
+ document.getElementById('sheetin').innerHTML=`<span class="k">試算工具</span><h3>勞保＋勞退每月大約領多少？</h3>
+ <div class="sec">勞保老年年金</div>${f('cl_y','勞保年資（年，算到退休）',40,'年資滿 15 年才能按月領')}${f('cl_s','平均月投保薪資（元）',Math.min(p.inc,45800),'最高 45,800 元')}
+ <div class="sec">勞退新制</div>${f('cl_w','每月提繳工資（元）',Math.min(p.inc,150000),'通常就是你的月薪')}${f('cl_n','提繳年數（年）',30,'')}
+ <label class="ck2"><input type="checkbox" id="cl_self" data-cl> 我有自提 6%</label>${f('cl_r','預估年報酬率（%）',3,'只是假設，實際依勞退基金績效而定')}
+ <div class="calcr" id="cl_out"></div>
+ <button class="big" data-usecalc>用這個金額</button>
+ <div class="src">試算僅供參考，實際以勞保局核定為準。勞保公式：平均月投保薪資 × 年資 × 0.775% ＋ 3,000 元，或 × 1.55%，擇優發給。勞退以 65 歲請領、平均餘命 19 年估算。<a href="${S.lbs.u}" target="_blank" rel="noopener">${S.lbs.n}</a><a href="${S.lr.u}" target="_blank" rel="noopener">${S.lr.n}</a></div>
+ <button class="x" data-close>關閉</button>`;
+ document.getElementById('sheet').classList.add('show');calcRun()}
+function calcRun(){const g=i=>+document.getElementById(i).value||0,y=g('cl_y'),sal=Math.min(g('cl_s'),45800);
+ const bl=y>=15?Math.round(Math.max(sal*y*.00775+3000,sal*y*.0155)):0;
+ const rate=document.getElementById('cl_self').checked?.12:.06,m=Math.min(g('cl_w'),150000)*rate,i=g('cl_r')/100/12,N=g('cl_n')*12;
+ const fv=i>0?m*((1+i)**N-1)/i:m*N,r=.011473/12,L=19*12,lr=Math.round(fv/((1-(1+r)**-L)/r*(1+r)));
+ lastCalc=bl+lr;
+ document.getElementById('cl_out').innerHTML=`<div class="item"><div>勞保老年年金<small>${y>=15?'每月，活到老領到老':'年資未滿 15 年，只能一次領，不能月領'}</small></div><b>${n(bl)} 元</b></div><div class="item"><div>勞退月退休金<small>專戶約 ${fmt(fv)}，領到平均餘命為止</small></div><b>${n(lr)} 元</b></div><div class="item tot"><div>每月合計</div><b>${n(lastCalc)} 元</b></div>`}
+let pendPick=null;
+function fullAsk(id){document.getElementById('sheetin').innerHTML=`<span class="k">小提醒</span><h3>先從最在意的 3 項開始吧！</h3>
+ <p>一次聚焦在你最放心不下的 3 個風險，算出來的結果會更清楚，也比較不會玩到一半覺得累。</p>
+ <p style="margin-bottom:6px">想加入「<b>${LV[id].n}</b>」的話，可以從下面換掉一項：</p>
+ ${st.pick.map(p=>`<button class="lv" data-swap="${p}"><span><b>${LV[p].n}</b><small>換成「${LV[id].n}」</small></span><i class="swp">換掉</i></button>`).join('')}
+ <button class="x" data-close>先不換了</button>`;document.getElementById('sheet').classList.add('show')}
+function homeAsk(){const done=st.step==='play'?st.cur:st.pick.length;
+ document.getElementById('sheetin').innerHTML=`<span class="k">回首頁</span><h3>要先休息一下嗎？</h3><p>你已經完成 ${done} / ${st.pick.length} 關，<b>目前的答案都會保留</b>。</p>
+ ${st.step==='play'&&done>0?'<button class="big" data-goresult>先看已完成的結果</button>':''}<button class="big" style="background:var(--tile);box-shadow:none;border:2px solid var(--line)" data-gohome>回到首頁</button><button class="x" data-close>繼續玩</button>`;
+ document.getElementById('sheet').classList.add('show')}
+function sheet(inf){document.getElementById('sheetin').innerHTML=`<span class="k">${inf.k}</span><h3>${inf.t}</h3><ul>${inf.b.map(x=>`<li>${x}</li>`).join('')}</ul>${inf.src.length?`<div class="src">資料來源${inf.src.map(s=>`<a href="${s.u}" target="_blank" rel="noopener">${s.n}</a>`).join('')}</div>`:''}<button class="x" data-close>我知道了</button>`;document.getElementById('sheet').classList.add('show')}
+
+function back(){
+ if(st.open===2&&st.q>0){st.q--}
+ else if(st.open===2){st.open=1}
+ else if(st.cur>0){st.cur--;st.open=2;st.q=qsOf(st.pick[st.cur]).length-1}
+ else{st.step='pick'}
+ render();scrollTo(0,0)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,#sheet,[data-flip]');if(!b)return;
+ if(b.id==='sheet'){if(e.target.id==='sheet')b.classList.remove('show');return}
+ const d=b.dataset;
+ if(d.home!=null){if(st.step==='start')return;if(st.step==='who'||st.step==='info'||st.step==='pick'){st.step='start';render();scrollTo(0,0);return}homeAsk();return}
+ if(d.gohome!=null){document.getElementById('sheet').classList.remove('show');st.step='start';render();scrollTo(0,0);return}
+ if(d.goresult!=null){document.getElementById('sheet').classList.remove('show');st.step='result';render();scrollTo(0,0);return}
+ if(d.resume!=null){st.step='play';render();scrollTo(0,0);return}
+ if(d.close!=null){document.getElementById('sheet').classList.remove('show');return}
+ if(d.who){const w=WHO.find(x=>x.id===d.who);if(st.who!==w.id){st.who=w.id;st.p={age:w.age,inc:w.inc,exp:w.exp,mort:w.mort,kids:w.kids};st.pick=w.rec.slice(0,3);st.catOpen=null;st.ans={}}st.step='info';render();scrollTo(0,0);return}
+ if(d.go){if(d.go==='pick')st.catOpen=null;if(d.go==='play'){if(!st.pick.length)return;st.cur=0;st.q=0;st.open=0}st.step=d.go;render();scrollTo(0,0);return}
+ if(d.catopen!=null){st.catOpen=+d.catopen<0?null:+d.catopen;render();scrollTo(0,0);return}
+ if(d.swap){st.pick.splice(st.pick.indexOf(d.swap),1);st.pick.push(pendPick);st.pick.sort((a,c)=>Object.keys(LV).indexOf(a)-Object.keys(LV).indexOf(c));document.getElementById('sheet').classList.remove('show');render();return}
+ if(d.pk){const i=st.pick.indexOf(d.pk);if(i<0&&st.pick.length>=3){pendPick=d.pk;fullAsk(d.pk);return}i<0?st.pick.push(d.pk):st.pick.splice(i,1);st.pick.sort((a,c)=>Object.keys(LV).indexOf(a)-Object.keys(LV).indexOf(c));render();return}
+ if(d.flip!=null){if(st.open)return;document.getElementById('flip').classList.add('open');document.querySelectorAll('[data-flip]').forEach(x=>x.removeAttribute('data-flip'));setTimeout(()=>{st.open=1;render()},750);return}
+ if(d.enter!=null){st.open=2;st.q=0;render();scrollTo(0,0);return}
+ if(d.back!=null){back();return}
+ const id=st.pick[st.cur],L=id&&LV[id],qs=L?qsOf(id):[];
+ if(d.a){const q=qs[st.q],qi=L.qs.indexOf(q),A=(st.ans[id]=st.ans[id]||[]),k=d.a==='c'||d.a==='u'?d.a:+d.a;if(!(k==='c'&&A[qi]&&A[qi].k==='c'))A[qi]={k};render();if(k==='c')document.querySelector('[data-c]')?.focus();return}
+ if(d.calc!=null){calcOpen();return}
+ if(d.usecalc!=null){const id=st.pick[st.cur],q=qsOf(id)[st.q],qi=LV[id].qs.indexOf(q);(st.ans[id]=st.ans[id]||[])[qi]={k:'c',n:String(lastCalc)};document.getElementById('sheet').classList.remove('show');render();return}
+ if(d.cat){const c=CAT[+d.cat];sheet({t:`${c.t}（${c.s}）`,k:'風險小知識',b:c.b,src:[]});return}
+ if(d.info){const q=qs[st.q];sheet(q.infos?q.infos[+d.info]:q.info);return}
+ if(d.next!=null){if(st.q<qs.length-1)st.q++;else if(st.cur<st.pick.length-1){st.cur++;st.q=0;st.open=0}else st.step='result';render();scrollTo(0,0);return}
+ if(d.reset!=null){st={step:'start',who:null,name:st.name,p:null,pick:[],cur:0,q:0,ans:{},open:0};render()}
+});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.cl!=null){calcRun();return}
+ if(t.dataset.name!=null){st.name=t.value.trim();document.getElementById('meN2').textContent=st.name||'＿＿＿';document.getElementById('meN').textContent=st.name||'你';save();return}
+ if(t.dataset.c){const id=st.pick[st.cur],qi=+t.dataset.c,L=LV[id];st.ans[id][qi]={k:'c',n:t.value};const ok=t.value!=='';const nx=document.getElementById('nx');nx.disabled=!ok;document.getElementById('react').textContent=ok?'✓ '+L.react[qi]:'';bump();save();return}
+ if(t.dataset.k){st.p[t.dataset.k]=Math.max(0,+t.value||0);save()}});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.cl!=null)calcRun()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('sheet').classList.remove('show')});
+const start=d=>{if(d&&d.step&&(d.step==='start'||d.p)){st=Object.assign(st,d);if(typeof st.open!=='number')st.open=st.open?2:0}render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
